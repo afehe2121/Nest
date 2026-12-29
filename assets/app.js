@@ -1,0 +1,901 @@
+/* Nest — private archive of conversations with Instinct.
+   No third-party scripts, no analytics, no external requests except your own Supabase project. */
+
+(function () {
+  "use strict";
+
+  var CFG = window.NEST_CONFIG || {};
+  var SB = (CFG.supabaseUrl || "").replace(/\/$/, "");
+  var KEY = CFG.supabaseAnonKey || "";
+  var SESSION_KEY = "nest.session.v1";
+  var LANG_KEY = "nest.lang.v1";
+  var THEME_KEY = "nest.theme.v1";
+  var TZ = "Asia/Riyadh";
+
+  /* ---------------- i18n ---------------- */
+  var STR = {
+    ar: {
+      brand: "Nest", brandSub: "أرشيف محادثاتي",
+      loginHeadline: "كل محادثة بيني وبين إنستنكت، محفوظة ومرتّبة.",
+      loginLead: "محادثاتنا من أول يوم، مقسّمة على المشاريع والمواضيع، قابلة للبحث والتصدير. الموقع ده خاص بيك وبيفتح بكلمة سر.",
+      credit: "قالب الأرشيف الأصلي: Aly EL Hawary",
+      loginFoot: "مفيش تحليلات ولا تتبّع، ومفيش أي حد بيشوف المحتوى غيرك.",
+      signIn: "تسجيل الدخول", signInSub: "بالإيميل وكلمة السر اللي في حسابك.",
+      email: "الإيميل", password: "كلمة السر", enter: "دخول",
+      theme: "الوضع الفاتح", themeDark: "الوضع الغامق",
+      searchPh: "ابحث في كل المحادثات…",
+      home: "الرئيسية", allConvs: "كل المحادثات", topics: "المواضيع", about: "حول",
+      logout: "خروج",
+      archive: "أرشيف", archiveTitle: "محادثاتي مع إنستكت",
+      statConvs: "محادثة", statMsgs: "رسالة", statTopics: "موضوع",
+      lastRefresh: "آخر تحديث للبيانات", recent: "آخر المحادثات",
+      topicsTitle: "المواضيع والمشاريع",
+      convCount: function (n) { return n + " محادثة"; },
+      msgCount: function (n) { return n + " رسالة"; },
+      noResults: "مفيش نتائج", noResultsP: "جرّب كلمة تانية أو جزء منها.",
+      resultsFor: "نتائج البحث عن",
+      resultCount: function (n) { return n + " نتيجة"; },
+      exportConv: "تصدير المحادثة", exportAll: "تصدير كل المحادثات", exportJson: "نسخة JSON كاملة",
+      exportMd: "ماركداون", exportTxt: "نص عادي", copyLink: "نسخ لينك المحادثة",
+      copied: "اتنسخ", conversation: "محادثة", messages: "رسائل",
+      you: "فوزي", assistant: "Instinct",
+      all: "كل المحادثات",
+      emptyTopic: "مفيش محادثات في الموضوع ده",
+      loading: "بجيب المحادثات…", loginError: "الإيميل أو كلمة السر غلط.",
+      netError: "مش قادر أوصل للسيرفر. جرّب تاني.",
+      sessionExpired: "الجلسة خلصت، سجّل دخول تاني.",
+      aboutTitle: "عن Nest",
+      aboutLead: "أرشيف خاص بكل اللي اتكلمناه أنا وإنستنكت، من أول يوم.",
+      aWhat: "إيه ده", aWhatP: "كل محادثة بيني وبين إنستكت على واتساب وتطبيق إنستكت، متجمّعة في مكان واحد، مقسّمة على المشاريع والمواضيع، وبتبحث فيها وتصدّرها في أي وقت.",
+      aWhere: "البيانات فين", aWhereP: "المحادثات متخزنة في قاعدة بيانات Supabase على حسابك انت، والموقع نفسه على GitHub Pages بتاعك. مفيش سيرفر تاني ولا شركة تالتة بتشوف حاجة.",
+      aPrivacy: "الخصوصية", aPrivacyP: "مفيش تحليلات ولا تتبّع ولا أي سكربت من برّه. الموقع مش ظاهر لمحركات البحث، ومحتاجه تسجيل دخول قبل ما يفتح أي حاجة.",
+      aRefresh: "التحديث", aRefreshP: "المحادثات بتتحدّث تلقائيًا كل يوم 5 الصبح.",
+      aCredit: "القالب", aCreditP: "فكرة وبنية قالب الأرشيف الأصلي من Aly EL Hawary.",
+      aAccount: "الحساب", aAccountP: "لو عايز تغيّر كلمة السر أو تضيف حد تاني، قولي وأنا أعملهالك.",
+      back: "رجوع", jumpTo: "افتح المحادثة",
+      msgsIn: "في", on: "في",
+      notFound: "الصفحة مش موجودة", notFoundP: "اللينك غلط أو المحادثة اتشالت.",
+      goHome: "الرئيسية"
+    },
+    en: {
+      brand: "Nest", brandSub: "Conversation archive",
+      loginHeadline: "Every conversation between me and Instinct, kept and organised.",
+      loginLead: "Our chats from day one, grouped by project and topic, searchable and exportable. This site is yours, and it opens with a password.",
+      credit: "Original archive template: Aly EL Hawary",
+      loginFoot: "No analytics, no tracking, and nobody else sees the content.",
+      signIn: "Sign in", signInSub: "With the email and password on your account.",
+      email: "Email", password: "Password", enter: "Sign in",
+      theme: "Light mode", themeDark: "Dark mode",
+      searchPh: "Search every conversation…",
+      home: "Home", allConvs: "All conversations", topics: "Topics", about: "About",
+      logout: "Sign out",
+      archive: "Archive", archiveTitle: "My conversations with Instinct",
+      statConvs: "conversations", statMsgs: "messages", statTopics: "topics",
+      lastRefresh: "Last data refresh", recent: "Latest conversations",
+      topicsTitle: "Topics and projects",
+      convCount: function (n) { return n + " conversations"; },
+      msgCount: function (n) { return n + " messages"; },
+      noResults: "No results", noResultsP: "Try another word or part of one.",
+      resultsFor: "Results for",
+      resultCount: function (n) { return n + " results"; },
+      exportConv: "Export conversation", exportAll: "Export all conversations", exportJson: "Full JSON copy",
+      exportMd: "Markdown", exportTxt: "Plain text", copyLink: "Copy conversation link",
+      copied: "Copied", conversation: "Conversation", messages: "messages",
+      you: "Fawzy", assistant: "Instinct",
+      all: "All conversations",
+      emptyTopic: "No conversations in this topic",
+      loading: "Loading conversations…", loginError: "Wrong email or password.",
+      netError: "Cannot reach the server. Try again.",
+      sessionExpired: "Session expired, sign in again.",
+      aboutTitle: "About Nest",
+      aboutLead: "A private archive of everything Instinct and I have talked about, from day one.",
+      aWhat: "What this is", aWhatP: "Every conversation between me and Instinct on WhatsApp and in the Instinct app, gathered in one place, grouped by project and topic, searchable and exportable at any time.",
+      aWhere: "Where the data lives", aWhereP: "Conversations are stored in a Supabase database on your own account, and the site itself on your own GitHub Pages. No other server and no third company sees anything.",
+      aPrivacy: "Privacy", aPrivacyP: "No analytics, no trackers, no outside scripts. The site is hidden from search engines and asks for a sign-in before anything opens.",
+      aRefresh: "Refresh", aRefreshP: "Conversations are refreshed automatically every day at 5 AM.",
+      aCredit: "Template", aCreditP: "The original archive template's idea and structure is by Aly EL Hawary.",
+      aAccount: "Account", aAccountP: "Want a different password, or another person added? Ask me and I'll set it up.",
+      back: "Back", jumpTo: "Open conversation",
+      msgsIn: "in", on: "on",
+      notFound: "Page not found", notFoundP: "The link is wrong or the conversation is gone.",
+      goHome: "Home"
+    }
+  };
+
+  var state = {
+    lang: localStorage.getItem(LANG_KEY) === "en" ? "en" : "ar",
+    theme: localStorage.getItem(THEME_KEY) || "dark",
+    session: null,
+    topics: [],
+    convs: [],
+    msgsByConv: {},
+    loaded: false,
+    query: "",
+    meta: null
+  };
+
+  function t(k) { return STR[state.lang][k]; }
+  function isRTL() { return state.lang === "ar"; }
+  function title(c) { return isRTL() ? c.title_ar : (c.title_en || c.title_ar); }
+  function topicName(tp) { return isRTL() ? tp.name_ar : (tp.name_en || tp.name_ar); }
+  function topicDesc(tp) { return isRTL() ? tp.description_ar : (tp.description_en || tp.description_ar); }
+
+  /* ---------------- DOM helpers ---------------- */
+  function h(tag, props) {
+    var node = document.createElement(tag);
+    if (props) {
+      Object.keys(props).forEach(function (k) {
+        var v = props[k];
+        if (v === null || v === undefined) return;
+        if (k === "class") node.className = v;
+        else if (k === "text") node.textContent = v;
+        else if (k === "html") node.innerHTML = v;
+        else if (k.slice(0, 2) === "on") node.addEventListener(k.slice(2), v);
+        else if (k === "dataset") Object.keys(v).forEach(function (d) { node.dataset[d] = v[d]; });
+        else node.setAttribute(k, v);
+      });
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(typeof kid === "string" ? document.createTextNode(kid) : kid);
+  }
+  function $(sel) { return document.querySelector(sel); }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+  /* ---------------- formatting ---------------- */
+  var locale = function () { return isRTL() ? "ar-u-nu-latn" : "en-GB"; };
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    return new Intl.DateTimeFormat(locale(), { timeZone: TZ, day: "numeric", month: "long", year: "numeric" }).format(d);
+  }
+  function fmtShort(iso) {
+    var d = new Date(iso);
+    return new Intl.DateTimeFormat(locale(), { timeZone: TZ, day: "numeric", month: "short" }).format(d);
+  }
+  function fmtTime(iso) {
+    var d = new Date(iso);
+    return new Intl.DateTimeFormat(locale(), { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: true }).format(d);
+  }
+  function fmtDateTime(iso) {
+    var d = new Date(iso);
+    return new Intl.DateTimeFormat(locale(), { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
+  }
+  function dayKey(iso) {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+  }
+  function channelLabel(ch) {
+    var map = { WhatsApp: "WhatsApp", agent_chat: isRTL() ? "تطبيق إنستكت" : "Instinct app", mobile_chat: isRTL() ? "تطبيق إنستكت" : "Instinct app", iMessage: "iMessage", SMS: "SMS", RCS: "RCS" };
+    return map[ch] || ch;
+  }
+  function speaker(role) { return role === "user" ? t("you") : t("assistant"); }
+
+  /* ---------------- Supabase ---------------- */
+  function sbFetch(path, opts) {
+    opts = opts || {};
+    var headers = Object.assign({ apikey: KEY, "Content-Type": "application/json" }, opts.headers || {});
+    if (opts.token) headers.Authorization = "Bearer " + opts.token;
+    return fetch(SB + path, {
+      method: opts.method || "GET",
+      headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    });
+  }
+
+  function saveSession(s) {
+    state.session = s;
+    if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+    else localStorage.removeItem(SESSION_KEY);
+  }
+
+  function loadSession() {
+    try {
+      var raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      var s = JSON.parse(raw);
+      if (!s || !s.access_token) return null;
+      return s;
+    } catch (e) { return null; }
+  }
+
+  async function signIn(email, password) {
+    var res = await sbFetch("/auth/v1/token?grant_type=password", {
+      method: "POST",
+      body: { email: email, password: password }
+    });
+    if (!res.ok) throw new Error("auth");
+    var data = await res.json();
+    saveSession({
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      expires_at: Date.now() + (data.expires_in || 3600) * 1000,
+      email: (data.user && data.user.email) || email
+    });
+    return state.session;
+  }
+
+  async function refreshSession() {
+    var s = state.session;
+    if (!s || !s.refresh_token) return null;
+    try {
+      var res = await sbFetch("/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        body: { refresh_token: s.refresh_token }
+      });
+      if (!res.ok) return null;
+      var data = await res.json();
+      saveSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+        expires_at: Date.now() + (data.expires_in || 3600) * 1000,
+        email: s.email
+      });
+      return state.session;
+    } catch (e) { return null; }
+  }
+
+  async function api(path, opts) {
+    opts = opts || {};
+    if (state.session && state.session.expires_at && Date.now() > state.session.expires_at - 60000) {
+      await refreshSession();
+    }
+    var res = await sbFetch(path, Object.assign({}, opts, { token: state.session && state.session.access_token }));
+    if (res.status === 401) {
+      var refreshed = await refreshSession();
+      if (refreshed) {
+        res = await sbFetch(path, Object.assign({}, opts, { token: state.session.access_token }));
+      }
+      if (res.status === 401) { saveSession(null); showLogin(t("sessionExpired")); throw new Error("expired"); }
+    }
+    if (!res.ok) throw new Error("api " + res.status);
+    return res;
+  }
+
+  async function getJSON(path) {
+    var res = await api(path);
+    return res.json();
+  }
+
+  /* ---------------- data ---------------- */
+  async function loadAll() {
+    var topics = await getJSON("/rest/v1/nest_topics?select=slug,name_ar,name_en,description_ar,description_en,sort&order=sort.asc");
+    var convs = await getJSON("/rest/v1/nest_conversations?select=id,topic_slug,title_ar,title_en,channel,started_at,ended_at,message_count,preview&order=started_at.asc");
+    state.topics = topics;
+    state.convs = convs;
+
+    var pageSize = 1000, offset = 0, msgs = [];
+    for (;;) {
+      var res = await api("/rest/v1/nest_messages?select=conversation_id,seq,role,body,ts,has_media&order=conversation_id.asc,seq.asc", {
+        headers: { Range: offset + "-" + (offset + pageSize - 1), "Range-Unit": "items" }
+      });
+      var chunk = await res.json();
+      msgs = msgs.concat(chunk);
+      if (chunk.length < pageSize) break;
+      offset += pageSize;
+      if (offset > 40000) break;
+    }
+    state.msgsByConv = {};
+    msgs.forEach(function (m) {
+      (state.msgsByConv[m.conversation_id] = state.msgsByConv[m.conversation_id] || []).push(m);
+    });
+    try {
+      var meta = await getJSON("/rest/v1/nest_meta?select=key,value");
+      state.meta = {};
+      (meta || []).forEach(function (r) { state.meta[r.key] = r.value; });
+    } catch (e) { state.meta = null; }
+    state.loaded = true;
+  }
+
+  function convById(id) { return state.convs.filter(function (c) { return c.id === id; })[0] || null; }
+  function topicBySlug(slug) { return state.topics.filter(function (x) { return x.slug === slug; })[0] || null; }
+  function convsOfTopic(slug) { return state.convs.filter(function (c) { return c.topic_slug === slug; }); }
+  function msgsOf(id) { return state.msgsByConv[id] || []; }
+  function totalMessages() { return state.convs.reduce(function (a, c) { return a + (c.message_count || 0); }, 0); }
+
+  /* ---------------- views ---------------- */
+  function setDir() {
+    var html = document.documentElement;
+    html.lang = state.lang;
+    html.dir = isRTL() ? "rtl" : "ltr";
+    html.setAttribute("data-theme", state.theme);
+    document.title = "Nest · " + (isRTL() ? "أرشيف المحادثات" : "Conversation archive");
+    var tt = $("#themeToggle"); if (tt) tt.title = state.theme === "dark" ? t("theme") : t("themeDark");
+    var tl = $("#themeToggleLogin"); if (tl) tl.textContent = state.theme === "dark" ? t("theme") : t("themeDark");
+    var ll = $("#langToggleLogin"); if (ll) ll.textContent = isRTL() ? "English" : "العربية";
+    var si = $("#searchInput"); if (si) si.placeholder = t("searchPh");
+    document.querySelectorAll("[data-i18n]").forEach(function (n) {
+      var k = n.getAttribute("data-i18n");
+      if (STR[state.lang][k] && typeof STR[state.lang][k] === "string") n.textContent = STR[state.lang][k];
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function (n) {
+      var k = n.getAttribute("data-i18n-ph");
+      if (STR[state.lang][k]) n.placeholder = STR[state.lang][k];
+    });
+  }
+
+  function showLogin(errorMsg) {
+    $("#app").classList.add("hidden");
+    $("#login").classList.remove("hidden");
+    var err = $("#loginError");
+    if (errorMsg) { err.textContent = errorMsg; err.classList.add("show"); }
+    else { err.classList.remove("show"); }
+    var e = $("#email");
+    if (e && state.session && state.session.email) e.value = state.session.email;
+  }
+
+  function showApp() {
+    $("#login").classList.add("hidden");
+    $("#app").classList.remove("hidden");
+    var u = $("#sideUser");
+    u.textContent = (state.session && state.session.email) || "";
+  }
+
+  function renderSidebar(activeTopic) {
+    var box = $("#sideScroll");
+    clear(box);
+    var nav = h("div", { class: "side-section" },
+      navItem("home", t("home"), null, location.hash === "" || location.hash === "#/" || location.hash === "#"),
+      navItem("all", t("allConvs"), state.convs.length, /^#\/all/.test(location.hash)),
+      navItem("about", t("about"), null, /^#\/about/.test(location.hash))
+    );
+    box.appendChild(nav);
+
+    var tp = h("div", { class: "side-section" });
+    tp.appendChild(h("div", { class: "side-label" }, t("topics")));
+    state.topics.forEach(function (x, i) {
+      var n = convsOfTopic(x.slug).length;
+      var btn = h("button", {
+        class: "nav-item" + (activeTopic === x.slug ? " active" : ""),
+        onclick: function () { go("#/t/" + x.slug); }
+      },
+        h("span", { class: "dot", style: "background:" + dotColor(i) }),
+        h("span", { text: topicName(x) }),
+        h("span", { class: "count", text: String(n) })
+      );
+      tp.appendChild(btn);
+    });
+    box.appendChild(tp);
+
+    var foot = h("div", { class: "side-label", style: "padding:6px 8px;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" },
+      h("span", { text: t("lastRefresh") + " · " + (state.meta && state.meta.last_refresh ? fmtShort(state.meta.last_refresh) : "—") }));
+    box.appendChild(foot);
+  }
+
+  function navItem(kind, label, count, active) {
+    var routes = { home: "#/", all: "#/all", about: "#/about" };
+    return h("button", { class: "nav-item" + (active ? " active" : ""), onclick: function () { go(routes[kind]); } },
+      h("span", { text: label }),
+      count === null || count === undefined ? null : h("span", { class: "count", text: String(count) })
+    );
+  }
+
+  function dotColor(i) {
+    var palette = ["#c9a25b", "#7fa8a0", "#a58bc4", "#cf8f6d", "#8fae6b", "#7f9cc9", "#c78ca6", "#b0a06a", "#8ab0c9", "#b58f8f", "#9cae8f", "#a9a2c7"];
+    return palette[i % palette.length];
+  }
+
+  function pageHead(eyebrow, titleText, lead) {
+    return h("div", { class: "page-head" },
+      eyebrow ? h("div", { class: "eyebrow", text: eyebrow }) : null,
+      h("h1", { text: titleText }),
+      lead ? h("p", { text: lead }) : null
+    );
+  }
+
+  function convRow(c) {
+    var tp = topicBySlug(c.topic_slug);
+    return h("button", { class: "conv-row", onclick: function () { go("#/c/" + c.id); } },
+      h("div", { class: "c-main" },
+        h("div", { class: "c-title", text: title(c) }),
+        h("div", { class: "c-preview", text: c.preview || "" })
+      ),
+      h("div", { class: "c-side" },
+        h("span", { text: fmtShort(c.started_at) }),
+        h("span", { text: (c.message_count || 0) + " " + (isRTL() ? "رسالة" : "msg") })
+      )
+    );
+  }
+
+  function viewHome() {
+    var inner = $("#viewInner");
+    clear(inner);
+    inner.className = "view-inner wide";
+    $("#convHead").innerHTML = "";
+
+    inner.appendChild(pageHead(t("archive"), t("archiveTitle"),
+      isRTL()
+        ? state.convs.length + " محادثة · " + totalMessages() + " رسالة · من " + fmtDate(state.convs[0] ? state.convs[0].started_at : Date.now()) + " لـ " + fmtDate(state.convs.length ? state.convs[state.convs.length - 1].ended_at : Date.now())
+        : state.convs.length + " conversations · " + totalMessages() + " messages · from " + fmtDate(state.convs[0] ? state.convs[0].started_at : Date.now()) + " to " + fmtDate(state.convs.length ? state.convs[state.convs.length - 1].ended_at : Date.now())
+    ));
+
+    var grid = h("div", { class: "topic-grid" });
+    state.topics.forEach(function (x, i) {
+      var cs = convsOfTopic(x.slug);
+      if (!cs.length) return;
+      var msgs = cs.reduce(function (a, c) { return a + (c.message_count || 0); }, 0);
+      grid.appendChild(h("button", { class: "topic-card", onclick: function () { go("#/t/" + x.slug); } },
+        h("div", { class: "t-name" }, h("span", { class: "dot", style: "width:7px;height:7px;border-radius:50%;background:" + dotColor(i) }), h("span", { text: topicName(x) })),
+        h("div", { class: "t-desc", text: topicDesc(x) || "" }),
+        h("div", { class: "t-meta", text: t("convCount")(cs.length) + " · " + t("msgCount")(msgs) })
+      ));
+    });
+    inner.appendChild(grid);
+
+    inner.appendChild(h("div", { class: "side-label", style: "padding:0;margin-bottom:10px" }, t("recent")));
+    var list = h("div", { class: "conv-list" });
+    state.convs.slice().reverse().slice(0, 10).forEach(function (c) { list.appendChild(convRow(c)); });
+    inner.appendChild(list);
+  }
+
+  function viewTopic(slug) {
+    var inner = $("#viewInner");
+    clear(inner);
+    inner.className = "view-inner";
+    $("#convHead").innerHTML = "";
+    var tp = topicBySlug(slug);
+    if (!tp) return viewNotFound();
+    var cs = convsOfTopic(slug).slice().reverse();
+    inner.appendChild(pageHead(t("topics"), topicName(tp), topicDesc(tp) || null));
+    var list = h("div", { class: "conv-list" });
+    if (!cs.length) inner.appendChild(h("div", { class: "empty" }, h("h3", { text: t("emptyTopic") })));
+    cs.forEach(function (c) { list.appendChild(convRow(c)); });
+    inner.appendChild(list);
+  }
+
+  function viewAll() {
+    var inner = $("#viewInner");
+    clear(inner);
+    inner.className = "view-inner";
+    $("#convHead").innerHTML = "";
+    inner.appendChild(pageHead(t("archive"), t("allConvs"), t("convCount")(state.convs.length) + " · " + t("msgCount")(totalMessages())));
+    var list = h("div", { class: "conv-list" });
+    state.convs.slice().reverse().forEach(function (c) { list.appendChild(convRow(c)); });
+    inner.appendChild(list);
+  }
+
+  function linkify(text) {
+    var out = document.createDocumentFragment();
+    var re = /(https?:\/\/[^\s<>"')\]]+)/g;
+    var last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) out.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var url = m[1];
+      if (/^https?:\/\/app\.instinct\.com\/session\//.test(url)) {
+        out.appendChild(h("span", { class: "muted", text: url }));
+      } else {
+        out.appendChild(h("a", { href: url, target: "_blank", rel: "noopener noreferrer nofollow", text: url }));
+      }
+      last = m.index + url.length;
+    }
+    if (last < text.length) out.appendChild(document.createTextNode(text.slice(last)));
+    return out;
+  }
+
+  function viewConv(id, jumpSeq) {
+    var c = convById(id);
+    var inner = $("#viewInner");
+    var head = $("#convHead");
+    clear(inner); clear(head);
+    inner.className = "plain";
+    if (!c) return viewNotFound();
+    var tp = topicBySlug(c.topic_slug);
+    var msgs = msgsOf(id);
+
+    head.appendChild(h("div", { class: "inner" },
+      h("div", { class: "row" },
+        h("h1", { text: title(c) }),
+        h("div", { class: "actions" },
+          h("button", { class: "icon-btn", title: t("copyLink"), onclick: function (e) { copyLink(e); } },
+            h("span", { html: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>' })
+          ),
+          h("button", { class: "icon-btn", title: t("exportConv"), onclick: function (e) { exportMenu(e, c); } },
+            h("span", { html: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>' })
+          )
+        )
+      ),
+      h("div", { class: "meta" },
+        tp ? h("button", { class: "chip", onclick: function () { go("#/t/" + tp.slug); } }, h("span", { class: "dot", style: "width:6px;height:6px;border-radius:50%;background:var(--accent)" }), topicName(tp)) : null,
+        h("span", { class: "chip", text: channelLabel(c.channel) }),
+        h("span", { class: "chip", text: t("msgCount")(msgs.length) }),
+        h("span", { class: "chip", text: fmtDate(c.started_at) + (dayKey(c.started_at) !== dayKey(c.ended_at) ? " → " + fmtDate(c.ended_at) : "") })
+      )
+    ));
+
+    var thread = h("div", { class: "thread" });
+    var ti = h("div", { class: "thread-inner" });
+    var lastDay = null;
+    msgs.forEach(function (m) {
+      var dk = dayKey(m.ts);
+      if (dk !== lastDay) {
+        ti.appendChild(h("div", { class: "day-sep" }, h("span", { text: fmtDate(m.ts) })));
+        lastDay = dk;
+      }
+      var bubble = h("div", { class: "bubble" });
+      add(bubble, linkify(m.body));
+      ti.appendChild(h("div", {
+        class: "msg " + m.role + (m.has_media ? " media" : ""),
+        dataset: { seq: String(m.seq) },
+        id: "m" + m.seq
+      },
+        h("div", { class: "who" }, h("span", { text: speaker(m.role) }), h("span", { text: fmtTime(m.ts) })),
+        bubble
+      ));
+    });
+    thread.appendChild(ti);
+    inner.appendChild(thread);
+
+    if (jumpSeq !== null && jumpSeq !== undefined) {
+      setTimeout(function () {
+        var el = document.getElementById("m" + jumpSeq);
+        if (el) {
+          el.scrollIntoView({ block: "center", behavior: "smooth" });
+          el.classList.add("flash");
+          setTimeout(function () { el.classList.remove("flash"); }, 1800);
+        }
+      }, 60);
+    } else {
+      $("#view").scrollTop = 0;
+    }
+  }
+
+  function viewAbout() {
+    var inner = $("#viewInner");
+    clear(inner);
+    inner.className = "view-inner";
+    $("#convHead").innerHTML = "";
+    inner.appendChild(pageHead(t("about"), t("aboutTitle"), t("aboutLead")));
+    var grid = h("div", { class: "about-grid" });
+    [["aWhat", "aWhatP"], ["aWhere", "aWhereP"], ["aPrivacy", "aPrivacyP"], ["aRefresh", "aRefreshP"], ["aAccount", "aAccountP"]].forEach(function (p) {
+      grid.appendChild(h("div", { class: "card" }, h("h3", { text: t(p[0]) }), h("p", { text: t(p[1]) })));
+    });
+    inner.appendChild(grid);
+    inner.appendChild(h("div", { class: "credit-card" },
+      h("div", { class: "seal", text: "AH" }),
+      h("div", { class: "txt" },
+        h("strong", { text: isRTL() ? "القالب الأصلي: Aly EL Hawary" : "Original template: Aly EL Hawary" }),
+        h("span", { text: isRTL() ? "فكرة وبنية الأرشيف الأساسية." : "The archive's original idea and structure." })
+      )
+    ));
+    inner.appendChild(h("div", { class: "card", style: "margin-top:14px" },
+      h("h3", { text: t("lastRefresh") }),
+      h("p", { text: state.meta && state.meta.last_refresh ? fmtDateTime(state.meta.last_refresh) : "—" }),
+      h("p", { class: "tiny", style: "margin-top:6px", text: (state.meta && state.meta.source ? state.meta.source : "") })
+    ));
+  }
+
+  function viewNotFound() {
+    var inner = $("#viewInner");
+    clear(inner);
+    inner.className = "view-inner";
+    $("#convHead").innerHTML = "";
+    inner.appendChild(h("div", { class: "empty", style: "margin-top:40px" },
+      h("h3", { text: t("notFound") }),
+      h("p", { text: t("notFoundP") }),
+      h("button", { class: "btn", style: "margin-top:16px", onclick: function () { go("#/"); } }, t("goHome"))
+    ));
+  }
+
+  /* ---------------- search ---------------- */
+  function norm(s) { return (s || "").toLowerCase(); }
+
+  function searchResults(q) {
+    var query = norm(q).trim();
+    if (!query) return [];
+    var words = query.split(/\s+/).filter(Boolean);
+    var out = [];
+    state.convs.forEach(function (c) {
+      var hayTitle = norm(c.title_ar + " " + (c.title_en || ""));
+      var msgs = msgsOf(c.id);
+      var hitTitle = words.every(function (w) { return hayTitle.indexOf(w) >= 0; });
+      msgs.forEach(function (m) {
+        var body = norm(m.body);
+        var all = words.every(function (w) { return body.indexOf(w) >= 0; });
+        if (all) out.push({ conv: c, msg: m, score: hitTitle ? 2 : 1 });
+      });
+      if (hitTitle && !msgs.some(function (m) { return words.every(function (w) { return norm(m.body).indexOf(w) >= 0; }); })) {
+        out.push({ conv: c, msg: msgs[0] || null, score: 3 });
+      }
+    });
+    return out;
+  }
+
+  function snippet(text, q) {
+    var low = norm(text), words = norm(q).split(/\s+/).filter(Boolean);
+    var at = -1;
+    for (var i = 0; i < words.length; i++) {
+      var p = low.indexOf(words[i]);
+      if (p >= 0 && (at < 0 || p < at)) at = p;
+    }
+    if (at < 0) at = 0;
+    var start = Math.max(0, at - 70);
+    var end = Math.min(text.length, at + 190);
+    var s = (start > 0 ? "…" : "") + text.slice(start, end) + (end < text.length ? "…" : "");
+    return s;
+  }
+
+  function highlightInto(node, text, q) {
+    var words = norm(q).split(/\s+/).filter(Boolean).map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
+    if (!words.length) { node.appendChild(document.createTextNode(text)); return; }
+    var re = new RegExp("(" + words.join("|") + ")", "gi");
+    var last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) node.appendChild(document.createTextNode(text.slice(last, m.index)));
+      node.appendChild(h("mark", { text: m[0] }));
+      last = m.index + m[0].length;
+      if (m.index === re.lastIndex) re.lastIndex++;
+    }
+    if (last < text.length) node.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  function viewSearch(q) {
+    var inner = $("#viewInner");
+    clear(inner);
+    inner.className = "view-inner";
+    $("#convHead").innerHTML = "";
+    var results = searchResults(q);
+    inner.appendChild(pageHead(t("archive"), t("resultsFor") + " «" + q + "»", t("resultCount")(results.length)));
+    if (!results.length) {
+      inner.appendChild(h("div", { class: "empty" }, h("h3", { text: t("noResults") }), h("p", { text: t("noResultsP") })));
+      return;
+    }
+    results.slice(0, 80).forEach(function (r) {
+      var snip = h("div", { class: "r-snippet" });
+      highlightInto(snip, snippet(r.msg ? r.msg.body : r.conv.preview || "", q), q);
+      inner.appendChild(h("button", {
+        class: "result",
+        onclick: function () { go("#/c/" + r.conv.id + (r.msg ? "/m/" + r.msg.seq : "")); }
+      },
+        h("div", { class: "r-head" },
+          h("span", { class: "r-title", text: title(r.conv) }),
+          h("span", { class: "r-meta", text: (r.msg ? speaker(r.msg.role) + " · " : "") + fmtShort(r.conv.started_at) })
+        ),
+        snip
+      ));
+    });
+  }
+
+  /* ---------------- export ---------------- */
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type || "text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = h("a", { href: url, download: name });
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
+  }
+
+  function convToMarkdown(c) {
+    var tp = topicBySlug(c.topic_slug);
+    var lines = [];
+    lines.push("# " + title(c));
+    lines.push("");
+    lines.push("- " + (isRTL() ? "الموضوع" : "Topic") + ": " + (tp ? topicName(tp) : c.topic_slug));
+    lines.push("- " + (isRTL() ? "القناة" : "Channel") + ": " + channelLabel(c.channel));
+    lines.push("- " + (isRTL() ? "من" : "From") + ": " + fmtDateTime(c.started_at) + "  →  " + fmtDateTime(c.ended_at));
+    lines.push("- " + t("msgCount")(msgsOf(c.id).length));
+    lines.push("");
+    lines.push("---");
+    lines.push("");
+    msgsOf(c.id).forEach(function (m) {
+      lines.push("**" + speaker(m.role) + "** · " + fmtDateTime(m.ts));
+      lines.push("");
+      lines.push(m.body);
+      lines.push("");
+    });
+    return lines.join("\n");
+  }
+
+  function convToText(c) {
+    var lines = [title(c), fmtDateTime(c.started_at) + " → " + fmtDateTime(c.ended_at), ""];
+    msgsOf(c.id).forEach(function (m) {
+      lines.push(speaker(m.role) + " · " + fmtDateTime(m.ts));
+      lines.push(m.body);
+      lines.push("");
+    });
+    return lines.join("\n");
+  }
+
+  function allToMarkdown() {
+    var lines = ["# Nest — " + t("archiveTitle"), "", fmtDateTime(new Date().toISOString()), ""];
+    state.topics.forEach(function (tp) {
+      var cs = convsOfTopic(tp.slug);
+      if (!cs.length) return;
+      lines.push("## " + topicName(tp));
+      lines.push("");
+      cs.forEach(function (c) {
+        lines.push(convToMarkdown(c));
+        lines.push("");
+        lines.push("***");
+        lines.push("");
+      });
+    });
+    return lines.join("\n");
+  }
+
+  function allToJson() {
+    return JSON.stringify({
+      exported_at: new Date().toISOString(),
+      topics: state.topics,
+      conversations: state.convs.map(function (c) {
+        return Object.assign({}, c, { messages: msgsOf(c.id) });
+      })
+    }, null, 2);
+  }
+
+  function exportMenu(ev, conv) {
+    ev.stopPropagation();
+    closeMenu();
+    var items = [];
+    if (conv) {
+      items = [
+        [t("exportMd"), function () { download("nest-" + conv.id + ".md", convToMarkdown(conv), "text/markdown;charset=utf-8"); }],
+        [t("exportTxt"), function () { download("nest-" + conv.id + ".txt", convToText(conv)); }],
+        [t("exportJson"), function () { download("nest-" + conv.id + ".json", JSON.stringify(Object.assign({}, conv, { messages: msgsOf(conv.id) }), null, 2), "application/json"); }]
+      ];
+    } else {
+      items = [
+        [t("exportAll") + " · " + t("exportMd"), function () { download("nest-archive.md", allToMarkdown(), "text/markdown;charset=utf-8"); }],
+        [t("exportAll") + " · " + t("exportJson"), function () { download("nest-archive.json", allToJson(), "application/json"); }]
+      ];
+    }
+    var r = ev.currentTarget.getBoundingClientRect();
+    var menu = h("div", { class: "menu", id: "menu" });
+    items.forEach(function (it) {
+      menu.appendChild(h("button", { onclick: function () { closeMenu(); it[1](); } }, it[0]));
+    });
+    document.body.appendChild(menu);
+    var left = Math.min(window.innerWidth - 232, Math.max(8, isRTL() ? r.left : r.right - 208));
+    menu.style.top = (r.bottom + 8) + "px";
+    menu.style.left = left + "px";
+  }
+
+  function closeMenu() { var m = $("#menu"); if (m) m.remove(); }
+  document.addEventListener("click", closeMenu);
+
+  function copyLink(ev) {
+    ev.stopPropagation();
+    var url = location.href;
+    var done = function () {
+      var btn = ev.currentTarget;
+      var old = btn.getAttribute("title");
+      btn.setAttribute("title", t("copied"));
+      btn.style.color = "var(--accent)";
+      setTimeout(function () { btn.setAttribute("title", old); btn.style.color = ""; }, 1400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, done);
+    else done();
+  }
+
+  /* ---------------- router ---------------- */
+  function go(hash) {
+    if (location.hash === hash) route();
+    else location.hash = hash;
+  }
+
+  function route() {
+    if (!state.loaded) return;
+    var hash = location.hash.replace(/^#/, "");
+    closeSidebar();
+    var m;
+    if ((m = hash.match(/^\/c\/([^/]+)(?:\/m\/(\d+))?$/))) {
+      viewConv(m[1], m[2] !== undefined ? parseInt(m[2], 10) : null);
+      renderSidebar((convById(m[1]) || {}).topic_slug);
+    } else if ((m = hash.match(/^\/t\/([^/]+)$/))) {
+      viewTopic(m[1]);
+      renderSidebar(m[1]);
+    } else if (/^\/search/.test(hash)) {
+      viewSearch(state.query);
+      renderSidebar(null);
+    } else if (/^\/all/.test(hash)) {
+      viewAll();
+      renderSidebar(null);
+    } else if (/^\/about/.test(hash)) {
+      viewAbout();
+      renderSidebar(null);
+    } else {
+      viewHome();
+      renderSidebar(null);
+    }
+  }
+
+  /* ---------------- mobile sidebar ---------------- */
+  function openSidebar() { $("#sidebar").classList.add("open"); $("#scrim").classList.add("show"); }
+  function closeSidebar() { $("#sidebar").classList.remove("open"); $("#scrim").classList.remove("show"); }
+
+  /* ---------------- boot ---------------- */
+  async function boot() {
+    setDir();
+    state.session = loadSession();
+
+    $("#loginForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var btn = $("#loginBtn");
+      var err = $("#loginError");
+      err.classList.remove("show");
+      btn.disabled = true;
+      try {
+        await signIn($("#email").value.trim(), $("#password").value);
+        await enterApp();
+      } catch (ex) {
+        err.textContent = (ex && ex.message === "auth") ? t("loginError") : t("netError");
+        err.classList.add("show");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("#langToggleLogin").addEventListener("click", toggleLang);
+    $("#themeToggleLogin").addEventListener("click", toggleTheme);
+    $("#langToggle").addEventListener("click", toggleLang);
+    $("#themeToggle").addEventListener("click", toggleTheme);
+    $("#menuBtn").addEventListener("click", openSidebar);
+    $("#scrim").addEventListener("click", closeSidebar);
+    $("#aboutBtn").addEventListener("click", function () { go("#/about"); });
+    $("#exportBtn").addEventListener("click", function (e) { exportMenu(e, null); });
+    $("#logoutBtn").addEventListener("click", function () {
+      saveSession(null);
+      state.loaded = false;
+      showLogin();
+    });
+
+    var si = $("#searchInput");
+    var timer = null;
+    si.addEventListener("input", function () {
+      state.query = si.value;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (!state.query.trim()) { go("#/"); return; }
+        if (!/^#\/search/.test(location.hash)) location.hash = "#/search";
+        else route();
+      }, 200);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "/" && document.activeElement !== si) { e.preventDefault(); si.focus(); }
+      if (e.key === "Escape") { closeMenu(); closeSidebar(); if (document.activeElement === si) si.blur(); }
+    });
+    window.addEventListener("hashchange", route);
+
+    if (!state.session) { showLogin(); return; }
+    try {
+      await enterApp();
+    } catch (e) {
+      showLogin();
+    }
+  }
+
+  async function enterApp() {
+    showApp();
+    var inner = $("#viewInner");
+    clear(inner);
+    inner.appendChild(h("div", { class: "empty" }, h("h3", { text: t("loading") })));
+    try {
+      await loadAll();
+    } catch (e) {
+      if (!state.session) { showLogin(t("sessionExpired")); return; }
+      inner.innerHTML = "";
+      inner.appendChild(h("div", { class: "empty" }, h("h3", { text: t("netError") })));
+      return;
+    }
+    if (!location.hash) location.hash = "#/";
+    route();
+  }
+
+  function toggleLang() {
+    state.lang = state.lang === "ar" ? "en" : "ar";
+    localStorage.setItem(LANG_KEY, state.lang);
+    setDir();
+    if (state.loaded) { route(); } else { showLogin(); }
+    var si = $("#searchInput"); if (si) si.placeholder = t("searchPh");
+  }
+
+  function toggleTheme() {
+    state.theme = state.theme === "dark" ? "light" : "dark";
+    localStorage.setItem(THEME_KEY, state.theme);
+    setDir();
+  }
+
+  document.addEventListener("DOMContentLoaded", boot);
+})();

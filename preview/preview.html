@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+<meta name="referrer" content="no-referrer" />
+<meta name="color-scheme" content="dark light" />
+<title>Nest · أرشيف المحادثات</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c9a25b'/%3E%3Ctext x='32' y='43' font-family='Segoe UI,Arial' font-size='30' font-weight='700' text-anchor='middle' fill='%231a1408'%3EN%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="../assets/styles.css" />
+</head>
+<body>
+
+<!-- ===== Login ===== -->
+<div id="login" class="login-wrap hidden">
+  <section class="login-art">
+    <div class="brand">
+      <div class="brand-mark">N</div>
+      <div>
+        <div class="brand-name" data-i18n="brand">Nest</div>
+        <div class="brand-sub" data-i18n="brandSub">أرشيف محادثاتي</div>
+      </div>
+    </div>
+    <div class="login-copy">
+      <h1 data-i18n="loginHeadline">كل محادثة بيني وبين إنستنكت، محفوظة ومرتّبة.</h1>
+      <p data-i18n="loginLead">محادثاتنا من أول يوم، مقسّمة على المشاريع والمواضيع، قابلة للبحث والتصدير. الموقع ده خاص بيك وبيفتح بكلمة سر.</p>
+    </div>
+    <div class="login-foot">
+      <div class="credit-stamp"><span class="dot"></span><span data-i18n="credit">قالب الأرشيف الأصلي: Aly EL Hawary</span></div>
+      <div data-i18n="loginFoot">مفيش تحليلات ولا تتبّع، ومفيش أي حد بيشوف المحتوى غيرك.</div>
+    </div>
+  </section>
+
+  <section class="login-panel">
+    <div class="login-card">
+      <div class="brand" style="margin-bottom:26px">
+        <div class="brand-mark">N</div>
+        <div class="brand-name" data-i18n="brand">Nest</div>
+      </div>
+      <h2 data-i18n="signIn">تسجيل الدخول</h2>
+      <p class="sub" data-i18n="signInSub">بالإيميل وكلمة السر اللي في حسابك.</p>
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="email" data-i18n="email">الإيميل</label>
+          <input id="email" name="email" type="email" autocomplete="username" inputmode="email" dir="ltr" required />
+        </div>
+        <div class="field">
+          <label for="password" data-i18n="password">كلمة السر</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" dir="ltr" required />
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" id="loginBtn" data-i18n="enter">دخول</button>
+        <div class="form-error" id="loginError"></div>
+      </form>
+      <div class="login-meta">
+        <button class="btn btn-ghost" id="langToggleLogin" type="button">English</button>
+        <button class="btn btn-ghost" id="themeToggleLogin" type="button" data-i18n="theme">الوضع الفاتح</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ===== App ===== -->
+<div id="app" class="app hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-top">
+      <div class="brand">
+        <div class="brand-mark">N</div>
+        <div>
+          <div class="brand-name" data-i18n="brand">Nest</div>
+        </div>
+      </div>
+      <button class="icon-btn" id="themeToggle" title="theme" aria-label="theme">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>
+      </button>
+    </div>
+    <div class="side-scroll" id="sideScroll"></div>
+    <div class="side-foot">
+      <div class="who" id="sideUser"></div>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="logoutBtn" title="logout" aria-label="logout">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn hamburger" id="menuBtn" aria-label="menu">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="searchInput" type="search" data-i18n-ph="searchPh" placeholder="ابحث في كل المحادثات…" autocomplete="off" />
+        <span class="kbd">/</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="langToggle" title="language" aria-label="language">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/></svg>
+        </button>
+        <button class="icon-btn" id="exportBtn" title="export" aria-label="export">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+        </button>
+        <button class="icon-btn" id="aboutBtn" title="about" aria-label="about">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.6v.6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="convHead" class="conv-head"></div>
+    <div class="view" id="view"><div class="view-inner" id="viewInner"></div></div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<script src="mock.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

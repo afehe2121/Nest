@@ -1,0 +1,50 @@
+/* Local preview harness: serves the archive dataset from files, no network. */
+window.NEST_CONFIG = { supabaseUrl: "https://mock.local", supabaseAnonKey: "mock", preview: true };
+(function () {
+  var params = new URLSearchParams(location.search);
+  if (params.get("login")) localStorage.removeItem("nest.session.v1");
+  else localStorage.setItem("nest.session.v1", JSON.stringify({ access_token: "mock-token", refresh_token: "mock-refresh", expires_at: Date.now() + 3600000, email: "afehe2121@gmail.com" }));
+  if (params.get("theme")) localStorage.setItem("nest.theme.v1", params.get("theme"));
+  if (params.get("hash")) location.hash = params.get("hash");
+  var cache = {};
+  function load(name) {
+    if (!cache[name]) cache[name] = fetch(name).then(function (r) { return r.json(); });
+    return cache[name];
+  }
+  var realFetch = window.fetch.bind(window);
+  function jsonResp(data) {
+    return new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
+  }
+  window.fetch = async function (url, opts) {
+    var u = String(url);
+    if (u.indexOf("https://mock.local") !== 0) return realFetch(url, opts);
+    if (u.indexOf("/auth/v1/token") >= 0) {
+      return jsonResp({ access_token: "mock-token", refresh_token: "mock-refresh", expires_in: 3600, user: { email: "afehe2121@gmail.com" } });
+    }
+    if (u.indexOf("nest_topics") >= 0) return jsonResp(await load("data/topics.json"));
+    if (u.indexOf("nest_conversations") >= 0) return jsonResp(await load("data/convs.json"));
+    if (u.indexOf("nest_meta") >= 0) return jsonResp([{ key: "last_refresh", value: new Date().toISOString() }, { key: "source", value: "preview" }]);
+    if (u.indexOf("nest_messages") >= 0) {
+      var all = await load("data/messages.json");
+      var range = (opts && opts.headers && (opts.headers.Range || opts.headers.range)) || "0-999";
+      var parts = String(range).split("-");
+      var a = parseInt(parts[0], 10) || 0, b = parseInt(parts[1], 10) || 999;
+      return jsonResp(all.slice(a, b + 1));
+    }
+    return new Response("{}", { status: 200 });
+  };
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      if (params.get("q")) {
+        var si = document.getElementById("searchInput");
+        si.value = params.get("q");
+        si.dispatchEvent(new Event("input"));
+      }
+      if (params.get("drawer")) {
+        var sb = document.getElementById("sidebar"), sc = document.getElementById("scrim");
+        if (sb) sb.classList.add("open");
+        if (sc) sc.classList.add("show");
+      }
+    }, 2200);
+  });
+})();
