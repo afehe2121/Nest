@@ -264,7 +264,10 @@ def telegram_conversations(rows):
             "ended_at": part["msgs"][-1]["ts"],
             "preview": preview,
             "messages": messages,
-            "files": chat_files(cid, messages),
+            # Telegram attachments stay out of the files index: the transcript
+            # keeps a bare marker with no name, so an entry there would be a
+            # row he cannot identify. The marker still renders in the thread.
+            "files": [],
         })
     return convs
 
