@@ -69,7 +69,7 @@ set -euo pipefail
 D=/tmp/nest-refresh
 KEY=$(cat "$D/keypath.txt")
 git clone --depth 1 -q https://github.com/afehe2121/Nest.git "$D/repo" || { echo "NEST REFRESH FAILED: git clone of the Nest repo"; exit 1; }
-python3 "$D/repo/scripts/push_supabase.py" --rows "$D/rows.json" --service-key-file "$KEY" || { echo "NEST REFRESH FAILED: Supabase push"; exit 1; }
+python3 "$D/repo/scripts/push_supabase.py" --rows "$D/rows.json" --service-key-file "$KEY" --schema nest || { echo "NEST REFRESH FAILED: Supabase push"; exit 1; }
 rm -rf "$D"; rm -f "$KEY"
 echo "NEST REFRESH OK"
 ```
