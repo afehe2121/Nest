@@ -306,6 +306,50 @@ CURATED = {
  ]
 }
 
+# Topic per conversation for a profile whose ids never appear in CURATED above.
+# The second account's archive is its own history, so its ids (wa, tg) are
+# curated here rather than guessed from wording the keyword list was never
+# tuned on. A conversation listed as "general" is one this taxonomy has no
+# honest fit for; it is not a leftover.
+CURATED_EGYPT = {
+    # OTB: purchase budgets, supplier orders, branch transfers, planning screen
+    "wa202611221622": "prep", "wa202611231032": "prep", "wa202611240856": "prep",
+    "wa202611242046": "prep", "wa202611250810": "prep", "wa202611260907": "prep",
+    "wa202611261311": "prep", "wa202611271008": "prep", "wa202611271823": "prep",
+    "wa202612101247": "prep", "tg202612210952": "prep",
+    # Item master and category review, including the NetSuite export batches
+    "wa202612061216": "category-study", "wa202612070822": "category-study",
+    "wa202612080238": "category-study", "wa202612080745": "category-study",
+    "wa202612121734": "category-study", "wa202612131636": "category-study",
+    "wa202612141033": "category-study", "tg202612141033": "category-study",
+    "tg202612141630": "category-study", "tg202612151502": "category-study",
+    # Metabase, Supabase sync and the periodic account checks
+    "wa202612010042": "my-stock", "wa202612111201": "my-stock", "tg202612160240": "my-stock",
+    "tg202612191130": "my-stock", "tg202612192018": "my-stock", "tg202612251038": "my-stock",
+    "tg202612252024": "my-stock",
+    # Kids app
+    "wa202612051440": "kids-app", "tg202612160953": "kids-app", "tg202612161601": "kids-app",
+    "tg202612162013": "kids-app", "tg202612171630": "kids-app",
+    # Single fits
+    "tg202612130947": "invoice-tool",
+    "wa202612220900": "pachat", "tg202612220900": "pachat",
+    "tg202612290229": "nest", "tg202612291135": "nest",
+    # No honest fit: Paperclip and Oracle hosting, the 3D house plans, the ERP
+    # build, VendorFlow work tasks, the youmi app, security alerts, printer and
+    # backup questions, link drops, the onboarding hello.
+    "wa202611221149": "general", "wa202612011810": "general", "wa202612021921": "general",
+    "wa202612031405": "general", "wa202612031827": "general", "wa202612092326": "general",
+    "wa202612150459": "general", "wa202612190422": "general", "tg202612150459": "general",
+    "tg202612151003": "general", "tg202612152041": "general", "tg202612170946": "general",
+    "tg202612180239": "general", "tg202612181133": "general", "tg202612191514": "general",
+    "tg202612202113": "general", "tg202612211844": "general", "tg202612221410": "general",
+    "tg202612221950": "general", "tg202612231054": "general", "tg202612241346": "general",
+    "tg202612261739": "general", "tg202612270824": "general", "tg202612271139": "general",
+    "tg202612280317": "general", "tg202612281154": "general", "tg202612281844": "general",
+}
+
+# Which curated map belongs to which profile. `main` keeps CURATED above.
+CURATED_BY_PROFILE = {"egypt": CURATED_EGYPT}
 # Sessions that hold more than one subject: each marker starts a new conversation.
 SPLITS = {
     "c202611281051": ["عندى رابط فيس بوك", "عاوز اضيف فى خانه الخيارات"],
