@@ -1,10 +1,9 @@
 /* Nest runtime configuration. Filled in at deploy time.
-   The anon key is public by design: row level security keeps every row readable
-   only by a signed-in user. */
+   The publishable key is public by design: row level security keeps every row
+   readable only by the owner account. */
 window.NEST_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: "",
-  /* Empty when the archive tables live in the public schema. Set to the schema
-     name (for example "nest") when they live in a schema of their own. */
-  dataSchema: ""
+  supabaseUrl: "https://yowhwfblqurfdzvhpjvg.supabase.co",
+  supabaseAnonKey: "sb_publishable_ELCNDCFVeNlfxQypbC7Iyg_BRAR6fna",
+  /* The archive tables live in their own schema, next to another app's data. */
+  dataSchema: "nest"
 };
