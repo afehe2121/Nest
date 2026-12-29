@@ -340,7 +340,7 @@ PROFILES = [
      "أرشيف الحساب ده.", "This account's archive.",
      "بيتبعت من الحساب ده كل يوم 5 الصبح.", "Pushed from this account, every day at 5 AM.", 1),
     ("egypt", "إنستنكت - الرقم المصري", "Instinct - Egyptian number",
-     "لسه فاضي.", "Still empty.",
+     "أرشيف الحساب المصري.", "The Egyptian account's archive.",
      "بيتملّى لما الحساب التاني يبعت تصدير بنفسه. المحادثات دي مش متخزنة هنا.",
      "Filled when that account pushes its own export. Those conversations are not stored here.", 2),
 ]
