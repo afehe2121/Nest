@@ -72,6 +72,7 @@
       filesNote: "ده فهرس: الاسم والنوع والتاريخ والمكان اللي الملف ظهر فيه. الملفات نفسها مش متخزنة هنا.",
       signatureNote: "صور التوقيع الصغيرة اللي بتيجي جوه الإيميلات مش محسوبة.",
       jumpToMsg: "افتح مكان الملف في المحادثة",
+      tgOneSided: "ردود إنستنكت على تليجرام مش متسجلة هنا، فاللي موجود رسايلك انت بس.",
       profileLabel: "البروفايل", profileSwitch: "غيّر البروفايل",
       profileEmptyTitle: "البروفايل ده لسه فاضي",
       profileEmptyP: "محادثات الحساب التاني مش متخزنة هنا. البروفايل بيتملّى لما الحساب ده يبعت تصديره بنفسه.",
@@ -135,6 +136,7 @@
       filesNote: "This is an index: name, type, date and where the file appeared. The files themselves are not stored here.",
       signatureNote: "Small signature images that come inside emails are left out.",
       jumpToMsg: "Open where it appeared",
+      tgOneSided: "Instinct's replies on Telegram are not recorded here yet, so these are your messages only.",
       profileLabel: "Profile", profileSwitch: "Switch profile",
       profileEmptyTitle: "This profile is still empty",
       profileEmptyP: "The other account's conversations are not stored here. It fills when that account pushes its own export.",
@@ -682,7 +684,8 @@
         h("span", { class: "chip", text: channelLabel(c.channel) }),
         h("span", { class: "chip", text: t("msgCount")(msgs.length) }),
         h("span", { class: "chip", text: fmtDate(c.started_at) + (dayKey(c.started_at) !== dayKey(c.ended_at) ? " → " + fmtDate(c.ended_at) : "") })
-      )
+      ),
+      c.channel === "Telegram" ? h("div", { class: "conv-note", text: t("tgOneSided") }) : null
     ));
 
     var thread = h("div", { class: "thread" });

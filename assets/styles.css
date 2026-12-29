@@ -999,3 +999,12 @@ mark { background: var(--accent-soft); color: var(--text); border-radius: 3px; p
 
 /* In RTL the "open" chevron points the other way. */
 [dir="rtl"] .file-row .f-go svg { transform: scaleX(-1); }
+
+/* A one-line note under the conversation chips, for a channel we only have one
+   side of. */
+.conv-note {
+  margin-top: 8px;
+  color: var(--text-faint);
+  font-size: 12px;
+  line-height: 1.55;
+}

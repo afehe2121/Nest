@@ -38,7 +38,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from archive_taxonomy import CURATED, KEYWORDS, NOT_USER, PROFILE, PROFILES, SPLITS, TOPICS  # noqa: E402
-from segments import parse_ts, rows_from_result, segments_payload  # noqa: E402
+from segments import GAP_MINUTES, parse_ts, rows_from_result, segments_payload  # noqa: E402
 
 SEGMENTS = "/tmp/nest/segments.json"
 CONFIG_JS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "config.js")
@@ -51,6 +51,7 @@ MEDIA_RE = re.compile(
     r"|^\[document:\s*([^\]]+)\]\s*"
     r"|^\[voice note\]\s*"
     r"|^\[Sent (\d+) attachment(?:\(s\))?\]\s*"
+    r"|^\[Received (\d+) Telegram attachment(?:\(s\))?\]\s*"
 )
 
 
@@ -63,7 +64,7 @@ def parse_media(body):
         return {"kind": hit.group(1), "name": (hit.group(2) or "").strip()}
     if hit.group(3):
         return {"kind": "document", "name": hit.group(3).strip()}
-    if hit.group(4):
+    if hit.group(4) or hit.group(5):
         return {"kind": "attachment", "name": ""}
     return {"kind": "voice", "name": ""}
 
@@ -186,6 +187,86 @@ def email_files(rows):
             "sender": r.get("from_address") or None,
         })
     return out
+
+
+PASTED_RE = re.compile(r"^(Welcome to |Do you want to continue|Enabling APIs|\$ |> )", re.I)
+URL_RE = re.compile(r"^https?://\S+\s*")
+
+
+def telegram_title(msgs):
+    """A title from his own words: skip a pasted URL, a terminal banner, and the
+    attachment markers Telegram leaves behind, then fall back to the first line."""
+    for m in msgs:
+        text = clean(m["body"])
+        if not text or parse_media(m["body"]):
+            continue
+        text = URL_RE.sub("", text).strip()
+        if len(text) < 12 or PASTED_RE.match(text):
+            continue
+        return text
+    for m in msgs:
+        text = URL_RE.sub("", clean(m["body"])).strip()
+        if text:
+            return text
+    return ""
+
+
+def telegram_conversations(rows):
+    """His Telegram messages, his side only.
+
+    The transcript records what he sent on Telegram (`kind = inbound_telegram`)
+    but not what Instinct answered there: the reply is sent by a tool call and
+    the only copy is in the tool result. So a Telegram conversation here holds
+    his messages in order, and the conversation view says so in one line. Ids
+    are prefixed with `t` so they can never collide with a `c` conversation
+    that starts in the same minute.
+    """
+    msgs = []
+    for r in rows:
+        body = (r.get("text") or "").strip()
+        if not body:
+            continue
+        msgs.append({"ts": parse_ts(r["ts"]).isoformat(), "body": body})
+    msgs.sort(key=lambda m: m["ts"])
+
+    parts, cur = [], None
+    for m in msgs:
+        t = datetime.datetime.fromisoformat(m["ts"])
+        if cur and (t - cur["last"]).total_seconds() <= GAP_MINUTES * 60:
+            cur["msgs"].append(m)
+            cur["last"] = t
+        else:
+            cur = {"msgs": [m], "last": t}
+            parts.append(cur)
+
+    convs = []
+    for part in parts:
+        first = part["msgs"][0]
+        cid = "t" + datetime.datetime.fromisoformat(first["ts"]).strftime("%Y%m%d%H%M")
+        preview = telegram_title(part["msgs"])[:180]
+        topic = guess_topic(" ".join(m["body"] for m in part["msgs"][:12]))
+        messages = [{
+            "profile": PROFILE,
+            "seq": i,
+            "role": "user",
+            "body": m["body"],
+            "ts": m["ts"],
+            "has_media": bool(parse_media(m["body"])),
+        } for i, m in enumerate(part["msgs"])]
+        convs.append({
+            "profile": PROFILE,
+            "id": cid,
+            "topic": topic,
+            "title_ar": (preview or "محادثة تليجرام")[:70],
+            "title_en": "",
+            "channel": "Telegram",
+            "started_at": part["msgs"][0]["ts"],
+            "ended_at": part["msgs"][-1]["ts"],
+            "preview": preview,
+            "messages": messages,
+            "files": chat_files(cid, messages),
+        })
+    return convs
 
 
 def build(segments):
@@ -321,6 +402,7 @@ def main():
     rows_path = flag(args, "--rows")
     segments_path = flag(args, "--segments", SEGMENTS)
     attachments_path = flag(args, "--attachments")
+    telegram_path = flag(args, "--telegram")
     dry = "--dry-run" in args
 
     if rows_path:
@@ -332,6 +414,12 @@ def main():
     mail_files = []
     if attachments_path:
         mail_files = email_files(dicts_from_result(json.load(open(attachments_path))))
+
+    if telegram_path:
+        tg = telegram_conversations(dicts_from_result(json.load(open(telegram_path))))
+        data["conversations"].extend(tg)
+        print("telegram conversations:", len(tg),
+              "messages:", sum(len(c["messages"]) for c in tg))
 
     final = os.path.join(os.path.dirname(os.path.abspath(rows_path or segments_path)), "dataset.json")
     json.dump(data, open(final, "w"), ensure_ascii=False, indent=1)
@@ -409,7 +497,7 @@ def main():
         print("no --attachments given: existing email attachments kept as they are")
 
     keep = {c["id"] for c in convs}
-    stale = [cid for cid in by_id if cid not in keep]
+    stale = [cid for cid in by_id if cid not in keep and not cid.startswith("t")]
     for cid in stale:
         request(url, key, "/rest/v1/nest_conversations?profile=eq." + urllib.parse.quote(PROFILE, safe="")
                 + "&id=eq." + urllib.parse.quote(cid, safe=""), "DELETE")
