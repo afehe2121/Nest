@@ -609,7 +609,7 @@
   /* The agent side names what it sent ("[image: shot.png]"); WhatsApp sends the
      bare kind. Both forms are read here, plus documents, voice notes and the
      batched "Sent N attachment(s)" line. */
-  var MEDIA_RE = /^\[(image|video)(?::\s*([^\]]+))?\]\s*|^\[document:\s*([^\]]+)\]\s*|^\[voice note\]\s*|^\[Sent (\d+) attachment(?:\(s\))?\]\s*/;
+  var MEDIA_RE = /^\[(image|video)(?::\s*([^\]]+))?\]\s*|^\[document:\s*([^\]]+)\]\s*|^\[voice note\]\s*|^\[(?:Sent|Received) (\d+) (?:Telegram )?attachment(?:\(s\))?\]\s*/;
 
   function splitMedia(body) {
     var m = MEDIA_RE.exec(body || "");
