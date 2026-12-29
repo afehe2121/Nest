@@ -33,9 +33,10 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from archive_taxonomy import CURATED, KEYWORDS, NOT_USER, SPLITS, TOPICS  # noqa: E402
+from segments import rows_from_result, segments_payload  # noqa: E402
 
 SEGMENTS = "/tmp/nest/segments.json"
-FINAL = "/tmp/nest/dataset.json"
+CONFIG_JS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "config.js")
 CHUNK = 200
 MEDIA_RE = re.compile(r"^\[(image|video|document: [^\]]+|voice note|Sent \d+ attachment(?:\(s\))?)\]\s*")
 
@@ -155,22 +156,44 @@ def request(url, key, path, method="GET", body=None, prefer=None):
     return None
 
 
+def flag(args, name, default=None):
+    return args[args.index(name) + 1] if name in args else default
+
+
+def project_url(args):
+    url = flag(args, "--url")
+    if not url and os.path.exists(CONFIG_JS):
+        found = re.search(r'supabaseUrl\s*:\s*["\']([^"\']+)["\']', open(CONFIG_JS).read())
+        if found and found.group(1).strip():
+            url = found.group(1).strip()
+    if not url:
+        url = env_or_file("SUPABASE_URL", "/tmp/nest/url.txt")
+    return url.rstrip("/")
+
+
 def main():
     args = sys.argv[1:]
-    segments_path = SEGMENTS
-    if "--segments" in args:
-        segments_path = args[args.index("--segments") + 1]
+    rows_path = flag(args, "--rows")
+    segments_path = flag(args, "--segments", SEGMENTS)
     dry = "--dry-run" in args
 
-    data = build(json.load(open(segments_path)))
-    json.dump(data, open(FINAL, "w"), ensure_ascii=False, indent=1)
+    if rows_path:
+        payload = segments_payload(rows_from_result(json.load(open(rows_path))))
+    else:
+        payload = json.load(open(segments_path))
+
+    data = build(payload)
+    final = os.path.join(os.path.dirname(os.path.abspath(rows_path or segments_path)), "dataset.json")
+    json.dump(data, open(final, "w"), ensure_ascii=False, indent=1)
     convs = data["conversations"]
-    print("conversations:", len(convs), "messages:", sum(len(c["messages"]) for c in convs), "->", FINAL)
+    print("conversations:", len(convs), "messages:", sum(len(c["messages"]) for c in convs), "->", final)
     if dry:
         return
 
-    url = env_or_file("SUPABASE_URL", "/tmp/nest/url.txt").rstrip("/")
-    key = env_or_file("SUPABASE_SERVICE_KEY", "/tmp/nest/service.txt")
+    url = project_url(args)
+    key = os.environ.get("SUPABASE_SERVICE_KEY") or open(flag(args, "--service-key-file", "/tmp/nest/service.txt")).read().strip()
+    if not key:
+        raise SystemExit("no service key")
 
     request(url, key, "/rest/v1/nest_topics?on_conflict=slug", "POST", data["topics"],
             prefer="resolution=merge-duplicates,return=minimal")

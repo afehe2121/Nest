@@ -42,30 +42,49 @@ those is recorded as a conversation row.
 
 ## Refresh
 
-The archive is rebuilt and pushed every day at 5 AM Riyadh time with two
-non-interactive commands, one per box:
+The archive is rebuilt and pushed every day at 5 AM Riyadh time. Nothing in this
+block depends on a previous run: it makes its own temp directory, clones the
+repo, and deletes everything when it finishes.
 
 ```bash
-# 1. tools box (reads the observations database)
-mkdir -p /tmp/nest && python3 /tmp/nest/export_dataset.py && tools workspace put --path /tmp/nest/segments.json
+# ---- box: tools (reads the observations database; no network) ----
+set -euo pipefail
+W=/tmp/nest-refresh; rm -rf "$W"; mkdir -p "$W"
+tools observations sql --json --query "SELECT ts, service, author, body FROM phone_messages WHERE kind='message' AND service IN ('WhatsApp','iMessage','RCS','SMS','agent_chat','mobile_chat') ORDER BY ts" > "$W/rows.json"
+[ -s "$W/rows.json" ] || { echo "NEST REFRESH FAILED: the observations query returned nothing"; exit 1; }
+KEY=$(tools vault write-file --name "Nest Supabase service key" --key password --return-channel none --json | jq -r '.path // empty')
+[ -n "$KEY" ] || { echo "NEST REFRESH FAILED: could not materialise the Supabase service key from the vault"; exit 1; }
+cp "$KEY" "$W/service.txt"; chmod 600 "$W/service.txt"; rm -f "$KEY"
+tools workspace put --path "$W/rows.json" --path "$W/service.txt"
 
-# 2. workspace box (network + service key)
-python3 /workspace/nest-site/scripts/push_supabase.py
+# ---- box: workspace (network, git, python) ----
+set -euo pipefail
+D=/tmp/nest-refresh
+git clone --depth 1 -q https://github.com/afehe2121/nest.git "$D/repo" || { echo "NEST REFRESH FAILED: git clone of the nest repo"; exit 1; }
+python3 "$D/repo/scripts/push_supabase.py" --rows "$D/rows.json" --service-key-file "$D/service.txt" || { echo "NEST REFRESH FAILED: Supabase push"; exit 1; }
+rm -rf "$D"
+echo "NEST REFRESH OK"
 ```
 
-`export_dataset.py` is `scripts/export_dataset.py` from this repo, copied into the
-tools box; if the tools box is ever rebuilt, copy it back there before the first run.
-It writes `/tmp/nest/segments.json`. The second command builds the archive from those
-sessions, applies the curated titles and topics from `scripts/archive_taxonomy.py`,
-and pushes to Supabase.
+What it needs from the vault, by name: **Nest Supabase service key** (a login
+item whose password is the project's `service_role` key). The vault never hands a
+script a readable secret, so the command copies that one value into a private
+file inside the run's own sandbox (mode 0600), uses it, and deletes it. The
+project URL and the anon key are read from `assets/config.js` in the clone; they
+are not secret.
 
-A refresh never renames the archive: for a conversation id it has seen before, the
-title and topic already stored in Supabase win. Only new sessions get named
-automatically, from their first real message, and their topic is guessed from
-keywords. `--dry-run` builds the dataset without touching Supabase.
+A refresh never renames the archive: for a conversation id it has seen before,
+the title and topic already stored in Supabase win. Only new sessions get named
+from their first real message, and their topic is guessed from keywords.
 
-Credentials for the push live in files, never on a command line:
-`/tmp/nest/url.txt` and `/tmp/nest/service.txt`.
+For a local test without touching Supabase:
+
+```bash
+python3 scripts/push_supabase.py --rows /tmp/nest-refresh/rows.json --dry-run
+```
+
+`scripts/export_dataset.py --out PATH` does the same export from the tools box
+when you want a `segments.json` file instead of raw rows.
 
 ## Deploy from scratch
 
