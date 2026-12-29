@@ -21,9 +21,14 @@ shows as "إنستنكت - الرقم المصري") and leaves that row's name 
 The profile it writes to already exists in Nest and is never renamed or reseeded
 here: the only write that touches the profile row is its last_refresh stamp.
 
+A conversation title or preview that looks like a credential (a URL, a password
+placeholder or a long unbroken token) is written as a fixed neutral line
+instead, so a pasted connection string never becomes a page label.
+
 Credentials are read from a file so they never appear on a command line.
 """
 import json
+import re
 import sys
 import time
 import urllib.error
@@ -35,6 +40,33 @@ SCHEMA_DST = "nest"     # Nest's own tables
 PROFILE = "egypt"   # the existing empty profile Ahmed pointed at; never renamed or reseeded here
 TOPIC = "general"
 CHUNK = 200
+
+
+# A title or preview that carries a credential never reaches the page. The other
+# account's archive holds pasted connection strings and long tokens, and a
+# conversation title is rendered in the conversation list and again on every
+# file row it owns. The replacement is fixed text, so every refresh produces the
+# same value and the neutral title stays put instead of flipping back to the
+# source text on the next run.
+SAFE_TITLE_AR = "رسالة فيها بيانات اتصال"
+SAFE_TITLE_EN = "A message with connection details"
+_PLACEHOLDER = re.compile(r"(?i)(<password>|\[password\]|\{password\}|password\s*[:=]|passwd\s*[:=]|pwd\s*[:=]|\*{4,}|x{8,}|•{4,})")
+_LONG_TOKEN = re.compile(r"\S{32,}")
+
+
+def looks_like_credential(text):
+    """True for a URL, a password placeholder or a long unbroken token."""
+    if not text:
+        return False
+    return ("://" in text) or bool(_PLACEHOLDER.search(text)) or bool(_LONG_TOKEN.search(text))
+
+
+def safe_title(title_ar, title_en):
+    """A credential-shaped title pair becomes the fixed neutral pair."""
+    if looks_like_credential(title_ar) or looks_like_credential(title_en):
+        return SAFE_TITLE_AR, SAFE_TITLE_EN
+    return title_ar, title_en
+
 
 
 def request(url, key, path, method="GET", body=None, prefer=None, schema=None):
@@ -132,12 +164,16 @@ def main():
     # 3. Conversations and their messages, in the same shape push_supabase.py writes.
     conv_rows, msg_rows = [], []
     for c in convs:
+        title_ar, title_en = safe_title(c["title_ar"], c.get("title_en"))
+        preview = c.get("preview")
+        if looks_like_credential(preview):
+            preview = SAFE_TITLE_AR
         conv_rows.append({"profile": profile, "id": c["id"], "topic_slug": topic,
-                          "title_ar": c["title_ar"], "title_en": c.get("title_en"),
+                          "title_ar": title_ar, "title_en": title_en,
                           "channel": c.get("channel") or "Telegram",
                           "started_at": c["started_at"], "ended_at": c["ended_at"],
                           "message_count": c.get("message_count") or len(by_conv.get(c["id"], [])),
-                          "preview": c.get("preview")})
+                          "preview": preview})
         for m in by_conv.get(c["id"], []):
             msg_rows.append({"profile": profile, "conversation_id": c["id"], "seq": m["seq"],
                              "role": m["role"], "body": m["body"], "ts": m["ts"],
