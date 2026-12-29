@@ -131,8 +131,15 @@ def build(segments):
     }
 
 
-def request(url, key, path, method="GET", body=None, prefer=None):
+SCHEMA = None
+
+
+def request(url, key, path, method="GET", body=None, prefer=None, schema=None):
+    schema = schema or SCHEMA
     headers = {"apikey": key, "Authorization": "Bearer " + key, "Content-Type": "application/json"}
+    if schema:
+        headers["Accept-Profile"] = schema
+        headers["Content-Profile"] = schema
     if prefer:
         headers["Prefer"] = prefer
     data = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
@@ -172,7 +179,9 @@ def project_url(args):
 
 
 def main():
+    global SCHEMA
     args = sys.argv[1:]
+    SCHEMA = flag(args, "--schema")
     rows_path = flag(args, "--rows")
     segments_path = flag(args, "--segments", SEGMENTS)
     dry = "--dry-run" in args

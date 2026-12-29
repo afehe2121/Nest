@@ -7,6 +7,7 @@
   var CFG = window.NEST_CONFIG || {};
   var SB = (CFG.supabaseUrl || "").replace(/\/$/, "");
   var KEY = CFG.supabaseAnonKey || "";
+  var SCHEMA = (window.NEST_CONFIG && window.NEST_CONFIG.dataSchema) || "";
   var SESSION_KEY = "nest.session.v1";
   var LANG_KEY = "nest.lang.v1";
   var THEME_KEY = "nest.theme.v1";
@@ -183,6 +184,7 @@
   function sbFetch(path, opts) {
     opts = opts || {};
     var headers = Object.assign({ apikey: KEY, "Content-Type": "application/json" }, opts.headers || {});
+    if (SCHEMA) headers["Accept-Profile"] = SCHEMA;
     if (opts.token) headers.Authorization = "Bearer " + opts.token;
     return fetch(SB + path, {
       method: opts.method || "GET",

@@ -3,5 +3,8 @@
    only by a signed-in user. */
 window.NEST_CONFIG = {
   supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseAnonKey: "",
+  /* Empty when the archive tables live in the public schema. Set to the schema
+     name (for example "nest") when they live in a schema of their own. */
+  dataSchema: ""
 };
