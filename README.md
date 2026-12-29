@@ -56,8 +56,14 @@ notices, reasoning, wake messages and budget notices can never reach the archive
 Agent-to-agent text that lands on his channel is filtered out, and rows that are not
 something the two of them said to each other are left out.
 
-Known gap: Telegram messages (Dec 2026) are not in the archive, because only his side of
-those is recorded as a conversation row.
+Known gap, stated as the database actually is: Telegram is not in the archive, and
+nothing at all after 26 December 2026 is. The source, `phone_messages`, holds two
+services only, WhatsApp and the app chat, and it has no rows on any service after
+26 Dec. Telegram is not a message source here at all: his Telegram messages are
+recorded only in the agent transcript (`chat_events`), which mixes them with tool
+calls, runtime notices and other agents' messages, and which has no channel column,
+so the archive cannot take them from there without dragging that noise in. Giving
+Telegram its own message rows is an ingestion change, not a change to this site.
 
 ## The files index
 

@@ -77,7 +77,7 @@
       profileEmptyP: "محادثات الحساب التاني مش متخزنة هنا. البروفايل بيتملّى لما الحساب ده يبعت تصديره بنفسه.",
       aProfiles: "البروفايلات", aFiles: "الملفات",
       aFilesP: "صفحة الملفات فهرس لكل ملف ظهر في محادثة أو جالك على الإيميل: اسمه ونوعه وحجمه وتاريخه والمكان اللي ظهر فيه. الملفات نفسها مش متخزنة في الموقع، فمفيش زرار تنزيل وهمي.",
-      telegramGap: "محادثات تليجرام (ديسمبر) مش موجودة هنا، لأن الجزء المحفوظ منها هو رسايلك انت بس."
+      telegramGap: "تليجرام مش في الأرشيف: المصدر اللي بيتبني منه فيه واتساب وتطبيق إنستكت بس، ومفيش منه ولا رسالة بعد 26 ديسمبر. رسايل تليجرام متسجلة في محفوظات إنستكت نفسها، مش كمصدر للأرشيف."
     },
     en: {
       brand: "Nest", brandSub: "Conversation archive",
@@ -140,7 +140,7 @@
       profileEmptyP: "The other account's conversations are not stored here. It fills when that account pushes its own export.",
       aProfiles: "Profiles", aFiles: "Files",
       aFilesP: "The Files page indexes every file that appeared in a conversation or arrived by email: name, type, size, date and where it showed up. The files themselves are not stored on the site, so there is no download button that would not work.",
-      telegramGap: "Telegram chats (December) are not here: only your own side of them was recorded."
+      telegramGap: "Telegram is not in the archive: the source holds only WhatsApp and the app chat, with nothing after 26 December. Telegram messages are recorded in Instinct's own transcript, not as an archive source."
     }
   };
 
