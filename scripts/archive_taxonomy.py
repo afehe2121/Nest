@@ -11,7 +11,7 @@ TOPICS = [
     ("dashboard", "لوحة القيادة", "Activity Command Center", "لوحة قيادة شغلي اليومية.", "The daily command centre for my work.", 3),
     ("chat-site", "موقع كلم إنستكت", "Instinct chat site", "موقع بشكل كلود أتكلم فيه مع إنستكت.", "A Claude-style site to talk to Instinct.", 4),
     ("nest", "أرشيف المحادثات", "Nest archive", "الموقع ده نفسه.", "This site itself.", 5),
-    ("awda-video", "فيديو عودة صيدليات", "Awda video", "تيتر افتتاحي لماركتينج عودة صيدليات.", "An intro title for Awda Pharmacies.", 6),
+    ("pharmacy-video", "فيديو ماركتنج لصيدلية", "Pharmacy marketing video", "تيتر افتتاحي لماركتنج صيدلية.", "An intro title video for a pharmacy.", 6),
     ("invoice-tool", "أداة الفواتير", "Invoice tool", "تحويل فواتير الموردين لأوامر شراء أوفلاين.", "Turning supplier invoices into purchase orders, offline.", 7),
     ("face-swap", "تبديل الوجه", "Face swap", "FaceFusion على جهازي من غير توكن.", "FaceFusion on my own machine, no tokens.", 8),
     ("blood-studio", "Blood Studio", "Blood Studio", "لغة Blood وتعلّم Rust.", "The Blood language and learning Rust.", 9),
@@ -23,9 +23,9 @@ TOPICS = [
 # conversation id -> (topic slug, Arabic title, English title)
 CURATED = {
  "c202611250828": [
-  "awda-video",
-  "فيديو تيتر عودة صيدليات",
-  "Awda Pharmacies intro title"
+  "pharmacy-video",
+  "فيديو تيتر افتتاحي لصيدلية",
+  "Intro title video for a pharmacy"
  ],
  "c202611261026": [
   "invoice-tool",
@@ -311,7 +311,7 @@ KEYWORDS = {
     "dashboard": ["داشبورد", "لوحه القياده", "command center"],
     "chat-site": ["موقع زي كلود", "كلم انستكت"],
     "nest": ["nest", "ارشيف", "archive"],
-    "awda-video": ["عوده", "صيدليات", "تيتر"],
+    "pharmacy-video": ["عوده", "صيدليات", "تيتر"],
     "invoice-tool": ["فواتير", "فاتوره", "odoo", "امر شراء"],
     "face-swap": ["facefusion", "reface", "تبديل الوجه"],
     "blood-studio": ["blood", "rust"],
