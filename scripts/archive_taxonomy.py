@@ -9,7 +9,7 @@ TOPICS = [
     ("my-stock", "ماي ستور", "My Store", "تطبيق جرد المستودع: الباركود، الدفعات، التصدير، والصلاحيات.", "The warehouse count app: barcodes, batches, export and permissions.", 1),
     ("prep", "تحضير الطلبيات", "Order preparation", "نظام تحضير وتوزيع طلبيات الفروع.", "Preparing and splitting branch orders.", 2),
     ("dashboard", "لوحة القيادة", "Activity Command Center", "لوحة قيادة شغلي اليومية.", "The daily command centre for my work.", 3),
-    ("chat-site", "موقع كلم إنستكت", "Instinct chat site", "موقع بشكل كلود أتكلم فيه مع إنستكت.", "A Claude-style site to talk to Instinct.", 4),
+    ("chat-site", "موقع كلم إنستنكت", "Instinct chat site", "موقع بشكل كلود أتكلم فيه مع إنستنكت.", "A Claude-style site to talk to Instinct.", 4),
     ("nest", "أرشيف المحادثات", "Nest archive", "الموقع ده نفسه.", "This site itself.", 5),
     ("pharmacy-video", "فيديو ماركتنج لصيدلية", "Pharmacy marketing video", "تيتر افتتاحي لماركتنج صيدلية.", "An intro title video for a pharmacy.", 6),
     ("invoice-tool", "أداة الفواتير", "Invoice tool", "تحويل فواتير الموردين لأوامر شراء أوفلاين.", "Turning supplier invoices into purchase orders, offline.", 7),
@@ -17,7 +17,7 @@ TOPICS = [
     ("blood-studio", "Blood Studio", "Blood Studio", "لغة Blood وتعلّم Rust.", "The Blood language and learning Rust.", 9),
     ("category-study", "دراسة الكاتيجوري", "Category management", "تحليل السوق وإدارة الفئات للصيدليات.", "Market analysis and category management for pharmacies.", 10),
     ("pachat", "Pachat", "Pachat", "شات الوكلاء اللي أنا فيه.", "The agents group chat.", 11),
-    ("general", "إنستكت نفسه", "Instinct itself", "التعريف بالمنصة، القنوات، والتنبيهات الأمنية.", "Getting to know the platform, channels and security checks.", 12),
+    ("general", "إنستنكت نفسه", "Instinct itself", "التعريف بالمنصة، القنوات، والتنبيهات الأمنية.", "Getting to know the platform, channels and security checks.", 12),
 ]
 
 # conversation id -> (topic slug, Arabic title, English title)

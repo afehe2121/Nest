@@ -28,7 +28,7 @@
       searchPh: "ابحث في كل المحادثات…",
       home: "الرئيسية", allConvs: "كل المحادثات", topics: "المواضيع", about: "حول",
       logout: "خروج",
-      archive: "أرشيف", archiveTitle: "محادثاتي مع إنستكت",
+      archive: "أرشيف", archiveTitle: "محادثاتي مع إنستنكت",
       statConvs: "محادثة", statMsgs: "رسالة", statTopics: "موضوع",
       lastRefresh: "آخر تحديث للبيانات", recent: "آخر المحادثات",
       topicsTitle: "المواضيع والمشاريع",
@@ -48,7 +48,7 @@
       sessionExpired: "الجلسة خلصت، سجّل دخول تاني.",
       aboutTitle: "عن Nest",
       aboutLead: "أرشيف خاص بكل اللي اتكلمناه أنا وإنستنكت، من أول يوم.",
-      aWhat: "إيه ده", aWhatP: "كل محادثة بيني وبين إنستكت على واتساب وتطبيق إنستكت، متجمّعة في مكان واحد، مقسّمة على المشاريع والمواضيع، وبتبحث فيها وتصدّرها في أي وقت.",
+      aWhat: "إيه ده", aWhatP: "كل محادثة بيني وبين إنستنكت على واتساب وتطبيق إنستنكت، متجمّعة في مكان واحد، مقسّمة على المشاريع والمواضيع، وبتبحث فيها وتصدّرها في أي وقت.",
       aWhere: "البيانات فين", aWhereP: "المحادثات متخزنة في قاعدة بيانات Supabase على حسابك انت، والموقع نفسه على GitHub Pages بتاعك. مفيش سيرفر تاني ولا شركة تالتة بتشوف حاجة.",
       aPrivacy: "الخصوصية", aPrivacyP: "مفيش تحليلات ولا تتبّع ولا أي سكربت من برّه. الموقع مش ظاهر لمحركات البحث، ومحتاجه تسجيل دخول قبل ما يفتح أي حاجة.",
       aRefresh: "التحديث", aRefreshP: "المحادثات بتتحدّث تلقائيًا كل يوم 5 الصبح.",
@@ -214,7 +214,7 @@
     return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
   }
   function channelLabel(ch) {
-    var map = { WhatsApp: "WhatsApp", agent_chat: isRTL() ? "تطبيق إنستكت" : "Instinct app", mobile_chat: isRTL() ? "تطبيق إنستكت" : "Instinct app", iMessage: "iMessage", SMS: "SMS", RCS: "RCS" };
+    var map = { WhatsApp: "WhatsApp", agent_chat: isRTL() ? "تطبيق إنستنكت" : "Instinct app", mobile_chat: isRTL() ? "تطبيق إنستنكت" : "Instinct app", iMessage: "iMessage", SMS: "SMS", RCS: "RCS" };
     return map[ch] || ch;
   }
   function speaker(role) { return role === "user" ? t("you") : t("assistant"); }
