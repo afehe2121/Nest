@@ -21,9 +21,10 @@ shows as "إنستنكت - الرقم المصري") and leaves that row's name 
 The profile it writes to already exists in Nest and is never renamed or reseeded
 here: the only write that touches the profile row is its last_refresh stamp.
 
-A conversation title or preview that looks like a credential (a URL, a password
-placeholder or a long unbroken token) is written as a fixed neutral line
-instead, so a pasted connection string never becomes a page label.
+A conversation title or preview that carries a password placeholder, a URL with
+userinfo or a bare long token is written as a fixed credential line instead, and
+a plain shared link as a fixed link line, so neither a pasted connection string
+nor a raw URL becomes a page label.
 
 Credentials are read from a file so they never appear on a command line.
 """
@@ -48,23 +49,43 @@ CHUNK = 200
 # file row it owns. The replacement is fixed text, so every refresh produces the
 # same value and the neutral title stays put instead of flipping back to the
 # source text on the next run.
-SAFE_TITLE_AR = "رسالة فيها بيانات اتصال"
-SAFE_TITLE_EN = "A message with connection details"
+# Two labels, because a pasted link is not a credential and saying so would be
+# false: a title or preview that carries a password placeholder, a URL with
+# userinfo in it, or a bare long token becomes the credential line; a plain
+# shared link becomes the link line.
+CRED_AR = "رسالة فيها بيانات اتصال"
+CRED_EN = "A message with connection details"
+LINK_AR = "رسالة فيها لينك"
+LINK_EN = "A message with a link"
 _PLACEHOLDER = re.compile(r"(?i)(<password>|\[password\]|\{password\}|password\s*[:=]|passwd\s*[:=]|pwd\s*[:=]|\*{4,}|x{8,}|•{4,})")
 _LONG_TOKEN = re.compile(r"\S{32,}")
+_SCHEME = re.compile(r"[a-zA-Z][a-zA-Z0-9+.\-]*://(\S*)")
 
 
-def looks_like_credential(text):
-    """True for a URL, a password placeholder or a long unbroken token."""
+def text_kind(text):
+    """None for ordinary text, 'credential' or 'link' for text that must not show."""
     if not text:
-        return False
-    return ("://" in text) or bool(_PLACEHOLDER.search(text)) or bool(_LONG_TOKEN.search(text))
+        return None
+    if _PLACEHOLDER.search(text):
+        return "credential"
+    if "://" in text:
+        for m in _SCHEME.finditer(text):
+            userinfo = m.group(1).split("/")[0]
+            if "@" in userinfo:      # user:password@host inside the URL
+                return "credential"
+        return "link"
+    if _LONG_TOKEN.search(text):     # a pasted key with no scheme at all
+        return "credential"
+    return None
 
 
 def safe_title(title_ar, title_en):
-    """A credential-shaped title pair becomes the fixed neutral pair."""
-    if looks_like_credential(title_ar) or looks_like_credential(title_en):
-        return SAFE_TITLE_AR, SAFE_TITLE_EN
+    """A title pair that must not show becomes the matching fixed pair."""
+    kind = text_kind(title_ar) or text_kind(title_en)
+    if kind == "credential":
+        return CRED_AR, CRED_EN
+    if kind == "link":
+        return LINK_AR, LINK_EN
     return title_ar, title_en
 
 
@@ -166,8 +187,11 @@ def main():
     for c in convs:
         title_ar, title_en = safe_title(c["title_ar"], c.get("title_en"))
         preview = c.get("preview")
-        if looks_like_credential(preview):
-            preview = SAFE_TITLE_AR
+        preview_kind = text_kind(preview)
+        if preview_kind == "credential":
+            preview = CRED_AR
+        elif preview_kind == "link":
+            preview = LINK_AR
         conv_rows.append({"profile": profile, "id": c["id"], "topic_slug": topic,
                           "title_ar": title_ar, "title_en": title_en,
                           "channel": c.get("channel") or "Telegram",

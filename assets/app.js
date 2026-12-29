@@ -78,7 +78,8 @@
       profileEmptyP: "محادثات الحساب التاني مش متخزنة هنا. البروفايل بيتملّى لما الحساب ده يبعت تصديره بنفسه.",
       aProfiles: "البروفايلات", aFiles: "الملفات",
       aFilesP: "صفحة الملفات فهرس لكل ملف ظهر في محادثة أو جالك على الإيميل: اسمه ونوعه وحجمه وتاريخه والمكان اللي ظهر فيه. الملفات نفسها مش متخزنة في الموقع، فمفيش زرار تنزيل وهمي.",
-      telegramGap: "الأرشيف بيتبني من محادثات الواتساب وتطبيق إنستنكت. رسايل تليجرام لسه مش داخلة فيه."
+      telegramGap: "الأرشيف بيتبني من محادثات الواتساب وتطبيق إنستنكت. رسايل تليجرام لسه مش داخلة فيه.",
+      gapEgypt: "الأرشيف ده بيتبني من محادثات واتساب وتليجرام بتاعة الحساب التاني. مفيش رسايل من الحساب ده هنا."
     },
     en: {
       brand: "Nest", brandSub: "Conversation archive",
@@ -142,7 +143,8 @@
       profileEmptyP: "The other account's conversations are not stored here. It fills when that account pushes its own export.",
       aProfiles: "Profiles", aFiles: "Files",
       aFilesP: "The Files page indexes every file that appeared in a conversation or arrived by email: name, type, size, date and where it showed up. The files themselves are not stored on the site, so there is no download button that would not work.",
-      telegramGap: "The archive is built from WhatsApp and the Instinct app chat. Telegram messages are not included yet."
+      telegramGap: "The archive is built from WhatsApp and the Instinct app chat. Telegram messages are not included yet.",
+      gapEgypt: "This archive is built from the other account's WhatsApp and Telegram conversations. None of this account's messages are here."
     }
   };
 
@@ -778,11 +780,17 @@
         h("span", { text: isRTL() ? "فكرة وبنية الأرشيف الأساسية." : "The archive's original idea and structure." })
       )
     ));
-    inner.appendChild(h("p", { class: "tiny muted", style: "margin:14px 2px 0", text: t("telegramGap") }));
+    /* Both of these describe the profile on screen, not the main archive: the
+       other profile holds another account's Telegram and WhatsApp, so main's
+       wording would be false there. */
+    var curProf = currentProfile();
+    var gapKey = curProf && curProf.profile === "egypt" ? "gapEgypt" : "telegramGap";
+    inner.appendChild(h("p", { class: "tiny muted", style: "margin:14px 2px 0", text: t(gapKey) }));
+    var stamp = curProf && curProf.last_refresh ? curProf.last_refresh : (state.meta ? state.meta.last_refresh : null);
     inner.appendChild(h("div", { class: "card", style: "margin-top:14px" },
       h("h3", { text: t("lastRefresh") }),
-      h("p", { text: state.meta && state.meta.last_refresh ? fmtDateTime(state.meta.last_refresh) : "—" }),
-      h("p", { class: "tiny", style: "margin-top:6px", text: (state.meta && state.meta.source ? state.meta.source : "") })
+      h("p", { text: stamp ? fmtDateTime(stamp) : "—" }),
+      h("p", { class: "tiny", style: "margin-top:6px", text: curProf ? (profileSource(curProf) || "") : "" })
     ));
   }
 

@@ -341,8 +341,8 @@ PROFILES = [
      "بيتبعت من الحساب ده كل يوم 5 الصبح.", "Pushed from this account, every day at 5 AM.", 1),
     ("egypt", "إنستنكت - الرقم المصري", "Instinct - Egyptian number",
      "أرشيف الحساب المصري.", "The Egyptian account's archive.",
-     "بيتملّى لما الحساب التاني يبعت تصدير بنفسه. المحادثات دي مش متخزنة هنا.",
-     "Filled when that account pushes its own export. Those conversations are not stored here.", 2),
+     "بيوصل من الحساب التاني كل يوم 5 الصبح.",
+     "Arrives from the other account, every day at 5 AM.", 2),
 ]
 
 # The profile a push from this account writes.
