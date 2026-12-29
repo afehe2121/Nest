@@ -7,16 +7,20 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
-from push_supabase import build, email_files, dicts_from_result  # noqa: E402
+from push_supabase import build, email_files, dicts_from_result, telegram_conversations  # noqa: E402
 from segments import rows_from_result, segments_payload  # noqa: E402
 
 rows_path = sys.argv[1] if len(sys.argv) > 1 else "/tmp/nest-refresh/rows.json"
 att_path = sys.argv[2] if len(sys.argv) > 2 else "/tmp/nest-refresh/attachments.json"
+tg_path = sys.argv[3] if len(sys.argv) > 3 else None
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(out, exist_ok=True)
 
 data = build(segments_payload(rows_from_result(json.load(open(rows_path)))))
 mail = email_files(dicts_from_result(json.load(open(att_path))))
+if tg_path:
+    data["conversations"].extend(
+        telegram_conversations(dicts_from_result(json.load(open(tg_path)))))
 
 msgs = []
 for c in data["conversations"]:

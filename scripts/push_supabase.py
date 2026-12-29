@@ -244,7 +244,11 @@ def telegram_conversations(rows):
         first = part["msgs"][0]
         cid = "t" + datetime.datetime.fromisoformat(first["ts"]).strftime("%Y%m%d%H%M")
         preview = telegram_title(part["msgs"])[:180]
-        topic = guess_topic(" ".join(m["body"] for m in part["msgs"][:12]))
+        topic, title_ar, title_en = CURATED.get(cid, (None, None, None))
+        if not topic:
+            topic = guess_topic(" ".join(m["body"] for m in part["msgs"][:12]))
+            title_ar = (preview or "محادثة تليجرام")[:70]
+            title_en = ""
         messages = [{
             "profile": PROFILE,
             "seq": i,
@@ -257,8 +261,8 @@ def telegram_conversations(rows):
             "profile": PROFILE,
             "id": cid,
             "topic": topic,
-            "title_ar": (preview or "محادثة تليجرام")[:70],
-            "title_en": "",
+            "title_ar": title_ar,
+            "title_en": title_en,
             "channel": "Telegram",
             "started_at": part["msgs"][0]["ts"],
             "ended_at": part["msgs"][-1]["ts"],

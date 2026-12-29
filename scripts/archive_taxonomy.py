@@ -18,6 +18,7 @@ TOPICS = [
     ("category-study", "دراسة الكاتيجوري", "Category management", "تحليل السوق وإدارة الفئات للصيدليات.", "Market analysis and category management for pharmacies.", 10),
     ("pachat", "Pachat", "Pachat", "شات الوكلاء اللي أنا فيه.", "The agents group chat.", 11),
     ("general", "إنستنكت نفسه", "Instinct itself", "التعريف بالمنصة، القنوات، والتنبيهات الأمنية.", "Getting to know the platform, channels and security checks.", 12),
+    ("kids-app", "تطبيق الأطفال", "Kids app", "تطبيق تعليمي للأطفال على التابلت، وخدمة التسميع.", "A tablet learning app for children, and the recitation service.", 13),
 ]
 
 # conversation id -> (topic slug, Arabic title, English title)
@@ -291,6 +292,17 @@ CURATED = {
   "general",
   "تنبيه أمني على ياهو",
   "Yahoo security alert"
+ ],
+ # Telegram conversations: ids are prefixed t, so they never collide with a c id.
+ "t202612231518": [
+  "kids-app",
+  "تطبيق الأطفال: المواصفات والبداية",
+  "Kids app: the spec and the start"
+ ],
+ "t202612271602": [
+  "kids-app",
+  "تطبيق الأطفال: سيرفر التسميع",
+  "Kids app: the recitation server"
  ]
 }
 
