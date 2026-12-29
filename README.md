@@ -59,24 +59,26 @@ set -euo pipefail
 W=/tmp/nest-refresh; rm -rf "$W"; mkdir -p "$W"
 tools observations sql --json --query "SELECT ts, service, author, body FROM phone_messages WHERE kind='message' AND service IN ('WhatsApp','iMessage','RCS','SMS','agent_chat','mobile_chat') ORDER BY ts" > "$W/rows.json"
 [ -s "$W/rows.json" ] || { echo "NEST REFRESH FAILED: the observations query returned nothing"; exit 1; }
-KEY=$(tools vault write-file --name "Nest Supabase service key" --key password --return-channel none --json | jq -r '.path // empty')
-[ -n "$KEY" ] || { echo "NEST REFRESH FAILED: could not materialise the Supabase service key from the vault"; exit 1; }
-cp "$KEY" "$W/service.txt"; chmod 600 "$W/service.txt"; rm -f "$KEY"
-tools workspace put --path "$W/rows.json" --path "$W/service.txt"
+KEYPATH=$(tools vault write-file --name "Nest Supabase service key" --key password --return-channel none --json | jq -r '.path // empty')
+[ -n "$KEYPATH" ] || { echo "NEST REFRESH FAILED: could not materialise the Supabase service key from the vault"; exit 1; }
+printf '%s' "$KEYPATH" > "$W/keypath.txt"
+tools workspace put --path "$W/rows.json" --path "$W/keypath.txt"
 
 # ---- box: workspace (network, git, python) ----
 set -euo pipefail
 D=/tmp/nest-refresh
-git clone --depth 1 -q https://github.com/afehe2121/nest.git "$D/repo" || { echo "NEST REFRESH FAILED: git clone of the nest repo"; exit 1; }
-python3 "$D/repo/scripts/push_supabase.py" --rows "$D/rows.json" --service-key-file "$D/service.txt" || { echo "NEST REFRESH FAILED: Supabase push"; exit 1; }
-rm -rf "$D"
+KEY=$(cat "$D/keypath.txt")
+git clone --depth 1 -q https://github.com/afehe2121/Nest.git "$D/repo" || { echo "NEST REFRESH FAILED: git clone of the Nest repo"; exit 1; }
+python3 "$D/repo/scripts/push_supabase.py" --rows "$D/rows.json" --service-key-file "$KEY" || { echo "NEST REFRESH FAILED: Supabase push"; exit 1; }
+rm -rf "$D"; rm -f "$KEY"
 echo "NEST REFRESH OK"
 ```
 
 What it needs from the vault, by name: **Nest Supabase service key** (a login
 item whose password is the project's `service_role` key). The vault never hands a
-script a readable secret, so the command copies that one value into a private
-file inside the run's own sandbox (mode 0600), uses it, and deletes it. The
+script a readable secret, so the command asks the vault to place that one value
+in a private file (mode 0600) for the length of the run, uses it, and deletes it.
+The file lands in the workspace box's own home, which is where the push runs. The
 project URL and the anon key are read from `assets/config.js` in the clone; they
 are not secret.
 
