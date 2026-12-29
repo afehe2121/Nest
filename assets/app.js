@@ -55,7 +55,10 @@
       back: "رجوع", jumpTo: "افتح المحادثة",
       msgsIn: "في", on: "في",
       notFound: "الصفحة مش موجودة", notFoundP: "اللينك غلط أو المحادثة اتشالت.",
-      goHome: "الرئيسية"
+      goHome: "الرئيسية",
+      mediaImage: "صورة", mediaVideo: "فيديو", mediaFile: "ملف", mediaVoice: "رسالة صوتية",
+      mediaAttachment: "مرفق", showMore: "عرض المزيد", showLess: "عرض أقل",
+      telegramGap: "محادثات تليجرام (ديسمبر) مش موجودة هنا، لأن الجزء المحفوظ منها هو رسايلك انت بس."
     },
     en: {
       brand: "Nest", brandSub: "Conversation archive",
@@ -98,7 +101,10 @@
       back: "Back", jumpTo: "Open conversation",
       msgsIn: "in", on: "on",
       notFound: "Page not found", notFoundP: "The link is wrong or the conversation is gone.",
-      goHome: "Home"
+      goHome: "Home",
+      mediaImage: "Image", mediaVideo: "Video", mediaFile: "File", mediaVoice: "Voice note",
+      mediaAttachment: "Attachment", showMore: "Show more", showLess: "Show less",
+      telegramGap: "Telegram chats (December) are not here: only your own side of them was recorded."
     }
   };
 
@@ -456,6 +462,30 @@
     inner.appendChild(list);
   }
 
+  var MEDIA_RE = /^\[(image|video|document: ([^\]]+)|voice note|Sent (\d+) attachment(?:\(s\))?)\]\s*/;
+
+  function splitMedia(body) {
+    var m = MEDIA_RE.exec(body || "");
+    if (!m) return { media: null, text: body || "" };
+    var kind = m[1].indexOf("document:") === 0 ? "document" : (m[1].indexOf("Sent ") === 0 ? "sent" : m[1]);
+    return { media: { kind: kind, name: m[2] || "", count: m[3] || "" }, text: (body || "").slice(m[0].length) };
+  }
+
+  function mediaLabel(media) {
+    if (media.kind === "image") return t("mediaImage");
+    if (media.kind === "video") return t("mediaVideo");
+    if (media.kind === "voice note") return t("mediaVoice");
+    if (media.kind === "document") return t("mediaFile") + (media.name ? " · " + media.name : "");
+    return t("mediaAttachment") + (media.count ? " · " + media.count : "");
+  }
+
+  function mediaChip(media) {
+    return h("span", { class: "media-chip" },
+      h("span", { html: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-4-.9L3 21l1.9-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg>' }),
+      h("span", { text: mediaLabel(media) })
+    );
+  }
+
   function linkify(text) {
     var out = document.createDocumentFragment();
     var re = /(https?:\/\/[^\s<>"')\]]+)/g;
@@ -513,16 +543,40 @@
         ti.appendChild(h("div", { class: "day-sep" }, h("span", { text: fmtDate(m.ts) })));
         lastDay = dk;
       }
+      var parsed = splitMedia(m.body);
       var bubble = h("div", { class: "bubble" });
-      add(bubble, linkify(m.body));
-      ti.appendChild(h("div", {
-        class: "msg " + m.role + (m.has_media ? " media" : ""),
+      if (parsed.media) bubble.appendChild(mediaChip(parsed.media));
+      var fullText = (parsed.text || "").replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      var clipped = fullText.length > 700;
+      var bodyBox = null;
+      if (fullText) {
+        bodyBox = parsed.media ? h("div", { class: "bubble-text" }) : bubble;
+        if (parsed.media) bubble.appendChild(bodyBox);
+      }
+      function paint(text, more) {
+        if (!bodyBox) return;
+        clear(bodyBox);
+        add(bodyBox, linkify(more ? text + " …" : text));
+      }
+      if (bodyBox) paint(clipped ? fullText.slice(0, 420) : fullText, clipped);
+      var wrap = h("div", {
+        class: "msg " + m.role + (parsed.media ? " media" : "") + (parsed.media && !fullText ? " media-only" : ""),
         dataset: { seq: String(m.seq) },
         id: "m" + m.seq
       },
         h("div", { class: "who" }, h("span", { text: speaker(m.role) }), h("span", { text: fmtTime(m.ts) })),
         bubble
-      ));
+      );
+      if (clipped) {
+        var toggle = h("button", { class: "more-btn", text: t("showMore") });
+        toggle.addEventListener("click", function () {
+          var open = bubble.classList.toggle("expanded");
+          paint(open ? fullText : fullText.slice(0, 420), !open);
+          toggle.textContent = open ? t("showLess") : t("showMore");
+        });
+        wrap.appendChild(toggle);
+      }
+      ti.appendChild(wrap);
     });
     thread.appendChild(ti);
     inner.appendChild(thread);
@@ -559,6 +613,7 @@
         h("span", { text: isRTL() ? "فكرة وبنية الأرشيف الأساسية." : "The archive's original idea and structure." })
       )
     ));
+    inner.appendChild(h("p", { class: "tiny muted", style: "margin:14px 2px 0", text: t("telegramGap") }));
     inner.appendChild(h("div", { class: "card", style: "margin-top:14px" },
       h("h3", { text: t("lastRefresh") }),
       h("p", { text: state.meta && state.meta.last_refresh ? fmtDateTime(state.meta.last_refresh) : "—" }),

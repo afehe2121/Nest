@@ -42,21 +42,27 @@ those is recorded as a conversation row.
 
 ## Refresh
 
-The archive is rebuilt and pushed every day at 5 AM Riyadh time:
+The archive is rebuilt and pushed every day at 5 AM Riyadh time with two
+non-interactive commands, one per box:
 
 ```bash
-# tools box
-mkdir -p /tmp/nest && python3 /tmp/nest/export_dataset.py
-tools workspace put --path /tmp/nest/dataset.json
+# 1. tools box (reads the observations database)
+mkdir -p /tmp/nest && python3 /tmp/nest/export_dataset.py && tools workspace put --path /tmp/nest/segments.json
 
-# workspace box
-python3 scripts/push_supabase.py
+# 2. workspace box (network + service key)
+python3 /workspace/nest-site/scripts/push_supabase.py
 ```
 
-`export_dataset.py` needs the observations database, so it runs where the `tools` CLI
-is; `push_supabase.py` needs network and the service key. The push keeps the curated
-bilingual titles and topics of conversations that already exist and only names new ones,
-so a refresh never renames the archive.
+`export_dataset.py` is `scripts/export_dataset.py` from this repo, copied into the
+tools box; if the tools box is ever rebuilt, copy it back there before the first run.
+It writes `/tmp/nest/segments.json`. The second command builds the archive from those
+sessions, applies the curated titles and topics from `scripts/archive_taxonomy.py`,
+and pushes to Supabase.
+
+A refresh never renames the archive: for a conversation id it has seen before, the
+title and topic already stored in Supabase win. Only new sessions get named
+automatically, from their first real message, and their topic is guessed from
+keywords. `--dry-run` builds the dataset without touching Supabase.
 
 Credentials for the push live in files, never on a command line:
 `/tmp/nest/url.txt` and `/tmp/nest/service.txt`.

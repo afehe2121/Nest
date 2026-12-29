@@ -1,0 +1,320 @@
+"""Topics, curated titles and splitting rules for the Nest archive.
+
+Every conversation id is the Riyadh-time start of the conversation, so it stays
+stable across refreshes. Titles are curated here, in the repo, and the push step
+keeps whatever is already stored in Supabase for ids it has seen before.
+"""
+
+TOPICS = [
+    ("my-stock", "ماي ستور", "My Store", "تطبيق جرد المستودع: الباركود، الدفعات، التصدير، والصلاحيات.", "The warehouse count app: barcodes, batches, export and permissions.", 1),
+    ("prep", "تحضير الطلبيات", "Order preparation", "نظام تحضير وتوزيع طلبيات الفروع.", "Preparing and splitting branch orders.", 2),
+    ("dashboard", "لوحة القيادة", "Activity Command Center", "لوحة قيادة شغلي اليومية.", "The daily command centre for my work.", 3),
+    ("chat-site", "موقع كلم إنستكت", "Instinct chat site", "موقع بشكل كلود أتكلم فيه مع إنستكت.", "A Claude-style site to talk to Instinct.", 4),
+    ("nest", "أرشيف المحادثات", "Nest archive", "الموقع ده نفسه.", "This site itself.", 5),
+    ("awda-video", "فيديو عودة صيدليات", "Awda video", "تيتر افتتاحي لماركتينج عودة صيدليات.", "An intro title for Awda Pharmacies.", 6),
+    ("invoice-tool", "أداة الفواتير", "Invoice tool", "تحويل فواتير الموردين لأوامر شراء أوفلاين.", "Turning supplier invoices into purchase orders, offline.", 7),
+    ("face-swap", "تبديل الوجه", "Face swap", "FaceFusion على جهازي من غير توكن.", "FaceFusion on my own machine, no tokens.", 8),
+    ("blood-studio", "Blood Studio", "Blood Studio", "لغة Blood وتعلّم Rust.", "The Blood language and learning Rust.", 9),
+    ("category-study", "دراسة الكاتيجوري", "Category management", "تحليل السوق وإدارة الفئات للصيدليات.", "Market analysis and category management for pharmacies.", 10),
+    ("pachat", "Pachat", "Pachat", "شات الوكلاء اللي أنا فيه.", "The agents group chat.", 11),
+    ("general", "إنستكت نفسه", "Instinct itself", "التعريف بالمنصة، القنوات، والتنبيهات الأمنية.", "Getting to know the platform, channels and security checks.", 12),
+]
+
+# conversation id -> (topic slug, Arabic title, English title)
+CURATED = {
+ "c202611250828": [
+  "awda-video",
+  "فيديو تيتر عودة صيدليات",
+  "Awda Pharmacies intro title"
+ ],
+ "c202611261026": [
+  "invoice-tool",
+  "أداة الفواتير: من HTML لبرنامج أوفلاين",
+  "Invoice tool: from HTML to an offline app"
+ ],
+ "c202611271235": [
+  "my-stock",
+  "بداية تطبيق جرد المستودع",
+  "Starting the warehouse count app"
+ ],
+ "c202611280044": [
+  "general",
+  "دعوة الناس لإنستنكت",
+  "Inviting people to Instinct"
+ ],
+ "c202611281051": [
+  "my-stock",
+  "صفحة المنتجات وصلاحيات الأدمن",
+  "Products page and admin permissions"
+ ],
+ "c202611281456": [
+  "category-study",
+  "تحليل سوق الدواء والصيدليات",
+  "Pharma market analysis"
+ ],
+ "c202611281619": [
+  "my-stock",
+  "تسجيل الدخول و Supabase والـAPK",
+  "Sign-in, Supabase and the APK"
+ ],
+ "c202611290912": [
+  "my-stock",
+  "متابعة بناء التطبيق",
+  "Build follow-up"
+ ],
+ "c202611291505": [
+  "my-stock",
+  "تحديث المنتجات لايف من السيستم",
+  "Live product sync from the system"
+ ],
+ "c202611300320": [
+  "nest",
+  "فكرة Nest: أرشيف محادثاتي",
+  "Nest: archiving our conversations"
+ ],
+ "c202611300906": [
+  "my-stock",
+  "أول نسخة من Stock",
+  "First Stock build"
+ ],
+ "c202611301421": [
+  "my-stock",
+  "خطوات التطبيق وملفاته",
+  "App steps and files"
+ ],
+ "c202612010110": [
+  "my-stock",
+  "مراجعة الأمان",
+  "Security review"
+ ],
+ "c202612010920": [
+  "my-stock",
+  "الثيمات والألوان",
+  "Themes and colors"
+ ],
+ "c202612011722": [
+  "my-stock",
+  "باتش مجمع وزرار الرجوع",
+  "Bundled patch and back button"
+ ],
+ "c202612020535": [
+  "my-stock",
+  "ترتيب الشاشات الجديد",
+  "New screen layout"
+ ],
+ "c202612030825": [
+  "my-stock",
+  "تعديلات واجهة التطبيق",
+  "App UI fixes"
+ ],
+ "c202612041145": [
+  "my-stock",
+  "تحديث الحالة",
+  "Status update"
+ ],
+ "c202612050050": [
+  "dashboard",
+  "لوحة قيادة شغلي",
+  "Activity Command Center"
+ ],
+ "c202612050121": [
+  "prep",
+  "نظام تحضير الطلبيات",
+  "Order preparation system"
+ ],
+ "c202612050857": [
+  "chat-site",
+  "موقع زي كلود أتكلم فيه مع إنستنكت",
+  "A Claude-style site to talk to Instinct"
+ ],
+ "c202612051134": [
+  "face-swap",
+  "تبديل الوجه بدون توكن",
+  "Face swap without tokens"
+ ],
+ "c202612060937": [
+  "dashboard",
+  "فحص اللوحة اليومي",
+  "Daily dashboard check"
+ ],
+ "c202612071631": [
+  "my-stock",
+  "البرومبتات الثمانية وصلاحيات اليوزر",
+  "The eight prompts and user permissions"
+ ],
+ "c202612081202": [
+  "my-stock",
+  "مزامنة المنتجات من ميتابيز",
+  "Product sync from Metabase"
+ ],
+ "c202612090949": [
+  "my-stock",
+  "سوبابيز وجيت هاب بإيدي",
+  "Handing Supabase and GitHub to Instinct"
+ ],
+ "c202612092307": [
+  "my-stock",
+  "قايمة فحص الأمان قبل النشر",
+  "Pre-release security checklist"
+ ],
+ "c202612101130": [
+  "my-stock",
+  "تصحيح عن النسخة الاحتياطية",
+  "Backup correction"
+ ],
+ "c202612101505": [
+  "my-stock",
+  "التحويل بين الشركات وأوامر الاستلام",
+  "Inter-company transfer and receiving orders"
+ ],
+ "c202612111115": [
+  "my-stock",
+  "التوزيع الجماعي",
+  "Bulk distribution"
+ ],
+ "c202612111554": [
+  "general",
+  "نقل المحادثات للتطبيق وتلخيص المشاريع",
+  "Moving chats to the app and a project summary"
+ ],
+ "c202612111916": [
+  "general",
+  "ربط تليجرام",
+  "Connecting Telegram"
+ ],
+ "c202612121245": [
+  "general",
+  "آخر أيام واتساب",
+  "The last days of WhatsApp"
+ ],
+ "c202612121810": [
+  "general",
+  "التنسيق مع إنستنكت بتاع الناس",
+  "Coordinating with other people’s Instincts"
+ ],
+ "c202612131921": [
+  "general",
+  "تنبيه قبل إغلاق واتساب",
+  "Reminder before WhatsApp closed"
+ ],
+ "c202612141105": [
+  "prep",
+  "تجربة نسخة التحضير",
+  "Testing the prep build"
+ ],
+ "c202612151043": [
+  "general",
+  "اطمئنان على الوصول",
+  "Checking in"
+ ],
+ "c202612160248": [
+  "general",
+  "المنصات اللي بتشتغل عليها",
+  "Platforms Instinct works on"
+ ],
+ "c202612160249": [
+  "general",
+  "حالة المشاريع والتطبيقات",
+  "Where the projects stand"
+ ],
+ "c202612160837": [
+  "prep",
+  "تحضير الطلبيات جوه ماي ستور",
+  "Prep inside My Store"
+ ],
+ "c202612161904": [
+  "my-stock",
+  "توكن سوبابيز وسكيما stg",
+  "Supabase token and the stg schema"
+ ],
+ "c202612170008": [
+  "my-stock",
+  "شكل جديد وترتيب القائمة الجانبية",
+  "New look and sidebar"
+ ],
+ "c202612171806": [
+  "my-stock",
+  "شغل أوفلاين",
+  "Offline mode"
+ ],
+ "c202612180220": [
+  "my-stock",
+  "تطبيق محترف وسلس",
+  "A professional, smooth app"
+ ],
+ "c202612201932": [
+  "general",
+  "تنبيه أمني على الإيميل",
+  "Email security alert"
+ ],
+ "c202612211102": [
+  "general",
+  "تأكيد تغيير كلمة السر",
+  "Confirming the password change"
+ ],
+ "c202612220900": [
+  "pachat",
+  "تجهيز Pachat",
+  "Setting up Pachat"
+ ],
+ "c202612221602": [
+  "my-stock",
+  "سورس ماي ستور",
+  "My Store source"
+ ],
+ "c202612230024": [
+  "dashboard",
+  "لينك لوحة القيادة",
+  "Dashboard link"
+ ],
+ "c202612240220": [
+  "pachat",
+  "Pachat والرد على الرسايل",
+  "Pachat and replies"
+ ],
+ "c202612250035": [
+  "category-study",
+  "الكاتيجوري على قطاع الصيدليات",
+  "Category management for pharmacies"
+ ],
+ "c202612260242": [
+  "blood-studio",
+  "Blood language والـAPK",
+  "Blood language and the APK"
+ ],
+ "c202612260635": [
+  "blood-studio",
+  "Blood Studio وإضافة Rust",
+  "Blood Studio and adding Rust"
+ ],
+ "c202612262021": [
+  "general",
+  "تنبيه أمني على ياهو",
+  "Yahoo security alert"
+ ]
+}
+
+# Sessions that hold more than one subject: each marker starts a new conversation.
+SPLITS = {
+    "c202611281051": ["عندى رابط فيس بوك", "عاوز اضيف فى خانه الخيارات"],
+    "c202612050050": ["عاوز اعمل نظام متابعه تحضير طلبيات"],
+    "c202612050857": ["عاوز مشروع تاني ابدا فيه"],
+    "c202612221602": ["فين لوحه القياده الرابط"],
+}
+
+# Text that arrived on his channel but is not him speaking (agent to agent).
+NOT_USER = ["Set up your Pachat wake-up in Cue"]
+
+KEYWORDS = {
+    "my-stock": ["جرد", "ستوك", "ماي ستور", "my store", "باركود", "مستودع", "صنف", "اصناف", "باتش", "اكسيل", "apk", "مخزون"],
+    "prep": ["تحضير", "طلبيه", "طلبيات", "اوامر الاستلام", "picking"],
+    "dashboard": ["داشبورد", "لوحه القياده", "command center"],
+    "chat-site": ["موقع زي كلود", "كلم انستكت"],
+    "nest": ["nest", "ارشيف", "archive"],
+    "awda-video": ["عوده", "صيدليات", "تيتر"],
+    "invoice-tool": ["فواتير", "فاتوره", "odoo", "امر شراء"],
+    "face-swap": ["facefusion", "reface", "تبديل الوجه"],
+    "blood-studio": ["blood", "rust"],
+    "category-study": ["كاتيجوري", "category", "تحليل السوق"],
+    "pachat": ["pachat", "باتشات"],
+}

@@ -40,6 +40,10 @@ window.NEST_CONFIG = { supabaseUrl: "https://mock.local", supabaseAnonKey: "mock
         si.value = params.get("q");
         si.dispatchEvent(new Event("input"));
       }
+      if (params.get("seq")) {
+        var el = document.getElementById("m" + params.get("seq"));
+        if (el) el.scrollIntoView({ block: "center" });
+      }
       if (params.get("drawer")) {
         var sb = document.getElementById("sidebar"), sc = document.getElementById("scrim");
         if (sb) sb.classList.add("open");
