@@ -829,7 +829,9 @@
     var size = fmtSize(f.size_bytes);
     if (size) meta.push(size);
     meta.push(fmtShort(f.ts));
-    var tag = f.ext ? f.ext.toUpperCase() : "—";
+    /* The type column shows an extension, and nothing at all when there is
+       none: a file with no extension already says its kind in the title. */
+    var tag = f.ext ? f.ext.toUpperCase() : "";
     var ctx;
     if (f.source === "chat" && conv) {
       ctx = h("div", { class: "f-ctx" },
@@ -847,7 +849,7 @@
       title: conv ? t("jumpToMsg") : null,
       onclick: conv ? function () { go("#/c/" + conv.id + "/m/" + f.message_seq); } : null
     },
-      h("div", { class: "f-type" }, h("span", { text: tag })),
+      tag ? h("div", { class: "f-type" }, h("span", { text: tag })) : null,
       h("div", { class: "f-main" },
         h("div", { class: "f-name", text: fileTitle(f) }),
         ctx
