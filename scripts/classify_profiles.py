@@ -20,7 +20,7 @@ import sys
 import urllib.parse
 import urllib.request
 
-from archive_taxonomy import CURATED_BY_PROFILE, KEYWORDS, TOPICS
+from archive_taxonomy import CURATED_BY_PROFILE, KEYWORDS, PROFILE_TOPICS
 
 SCHEMA = "nest"
 MAIN = "main"
@@ -141,12 +141,19 @@ def main():
     tpl = {t["slug"]: t for t in get_all(
         url, key, "/rest/v1/nest_topics?select=slug,name_ar,name_en,description_ar,description_en,sort"
                   "&profile=eq." + urllib.parse.quote(MAIN, safe=""))}
+    own = {t[0]: t for t in PROFILE_TOPICS.get(profile, [])}
     missing = sorted(set(decided.values()) - have)
     for slug in missing:
         src = tpl.get(slug)
-        if not src:
-            raise SystemExit("no main topic row for slug %r to copy labels from" % slug)
-        row = dict(src, profile=profile)
+        if src:
+            row = dict(src, profile=profile)          # same topic, this profile's row
+        elif slug in own:                             # topic only this profile has
+            t = own[slug]
+            row = dict(profile=profile, slug=t[0], name_ar=t[1], name_en=t[2],
+                       description_ar=t[3], description_en=t[4], sort=t[5])
+        else:
+            raise SystemExit("no labels for slug %r: not a main topic and not in PROFILE_TOPICS[%r]"
+                             % (slug, profile))
         request(url, key, "/rest/v1/nest_topics?on_conflict=profile,slug", "POST", [row],
                 prefer="resolution=merge-duplicates,return=minimal")
     print("topic rows created: %s" % (", ".join(missing) or "none"))

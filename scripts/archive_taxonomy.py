@@ -313,10 +313,10 @@ CURATED = {
 # honest fit for; it is not a leftover.
 CURATED_EGYPT = {
     # OTB: purchase budgets, supplier orders, branch transfers, planning screen
-    "wa202611221622": "prep", "wa202611231032": "prep", "wa202611240856": "prep",
-    "wa202611242046": "prep", "wa202611250810": "prep", "wa202611260907": "prep",
-    "wa202611261311": "prep", "wa202611271008": "prep", "wa202611271823": "prep",
-    "wa202612101247": "prep", "tg202612210952": "prep",
+    "wa202611221622": "otb", "wa202611231032": "otb", "wa202611240856": "otb",
+    "wa202611242046": "otb", "wa202611250810": "otb", "wa202611260907": "otb",
+    "wa202611261311": "otb", "wa202611271008": "otb", "wa202611271823": "otb",
+    "wa202612101247": "otb", "tg202612210952": "otb",
     # Item master and category review, including the NetSuite export batches
     "wa202612061216": "category-study", "wa202612070822": "category-study",
     "wa202612080238": "category-study", "wa202612080745": "category-study",
@@ -339,17 +339,35 @@ CURATED_EGYPT = {
     # backup questions, link drops, the onboarding hello.
     "wa202611221149": "general", "wa202612011810": "general", "wa202612021921": "general",
     "wa202612031405": "general", "wa202612031827": "general", "wa202612092326": "general",
-    "wa202612150459": "general", "wa202612190422": "general", "tg202612150459": "general",
-    "tg202612151003": "general", "tg202612152041": "general", "tg202612170946": "general",
-    "tg202612180239": "general", "tg202612181133": "general", "tg202612191514": "general",
-    "tg202612202113": "general", "tg202612211844": "general", "tg202612221410": "general",
-    "tg202612221950": "general", "tg202612231054": "general", "tg202612241346": "general",
-    "tg202612261739": "general", "tg202612270824": "general", "tg202612271139": "general",
-    "tg202612280317": "general", "tg202612281154": "general", "tg202612281844": "general",
+    "wa202612150459": "general", "wa202612190422": "general", "tg202612150459": "hosting",
+    "tg202612151003": "hosting", "tg202612152041": "hosting", "tg202612170946": "erp",
+    "tg202612180239": "house-3d", "tg202612181133": "house-3d", "tg202612191514": "house-3d",
+    "tg202612202113": "general", "tg202612211844": "vendorf", "tg202612221410": "hosting",
+    "tg202612221950": "hosting", "tg202612231054": "general", "tg202612241346": "vendorf",
+    "tg202612261739": "general", "tg202612270824": "general", "tg202612271139": "vendorf",
+    "tg202612280317": "erp", "tg202612281154": "erp", "tg202612281844": "erp",
 }
 
 # Which curated map belongs to which profile. `main` keeps CURATED above.
 CURATED_BY_PROFILE = {"egypt": CURATED_EGYPT}
+
+# Topics that exist for one profile only, because that account's work does not
+# appear in the other one. They are not in TOPICS: the main push writes TOPICS
+# under `main`, so putting them there would invent five empty topics for him.
+PROFILE_TOPICS = {
+    "egypt": [
+        ("otb", "OTB / أوامر الشراء", "OTB / purchase orders",
+         "أوامر الشراء والموازنات وتحويلات الفروع.", "Purchase orders, budgets and branch transfers.", 14),
+        ("hosting", "استضافة المواقع", "Web hosting",
+         "استضافة مجانية تشغّل الأدوات واللاب مقفول.", "Free hosting that keeps tools running with the laptop off.", 15),
+        ("house-3d", "تصميم بيوت 3D", "3D house layouts",
+         "تحويل صورة أو رسمة لتصميم بيت ثلاثي الأبعاد.", "Turning a photo or a sketch into a 3D house layout.", 16),
+        ("erp", "مشروع ERP", "ERP project",
+         "بناء نظام ERP من الأول.", "Building an ERP from scratch.", 17),
+        ("vendorf", "VendorFlow", "VendorFlow",
+         "المهام المسندة على VendorFlow ومتابعتها.", "Work assigned on VendorFlow and following it up.", 18),
+    ],
+}
 # Sessions that hold more than one subject: each marker starts a new conversation.
 SPLITS = {
     "c202611281051": ["عندى رابط فيس بوك", "عاوز اضيف فى خانه الخيارات"],
