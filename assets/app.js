@@ -11,6 +11,7 @@
   var SESSION_KEY = "nest.session.v1";
   var LANG_KEY = "nest.lang.v1";
   var THEME_KEY = "nest.theme.v1";
+  var PROFILE_KEY = "nest.profile.v1";
   var TZ = "Asia/Riyadh";
 
   /* ---------------- i18n ---------------- */
@@ -59,6 +60,23 @@
       goHome: "الرئيسية",
       mediaImage: "صورة", mediaVideo: "فيديو", mediaFile: "ملف", mediaVoice: "رسالة صوتية",
       mediaAttachment: "مرفق", showMore: "عرض المزيد", showLess: "عرض أقل",
+      files: "الملفات", filesTitle: "الملفات اللي ظهرت في كلامنا",
+      fileCount: function (n) { return n + " ملف"; },
+      chatFiles: function (n) { return n + " من المحادثات"; },
+      mailFiles: function (n) { return n + " من الإيميل"; },
+      filterAll: "الكل", sourceChat: "من المحادثات", sourceEmail: "من الإيميل",
+      typeAll: "كل الأنواع", typeDoc: "مستندات", typeImage: "صور", typeVideo: "فيديو",
+      typeVoice: "صوت", typeOther: "تانية",
+      filesSearchPh: "ابحث باسم الملف أو موضوع الإيميل…",
+      noFiles: "مفيش ملفات هنا", noFilesP: "جرّب فلتر تاني أو كلمة تانية.",
+      filesNote: "ده فهرس: الاسم والنوع والتاريخ والمكان اللي الملف ظهر فيه. الملفات نفسها مش متخزنة هنا.",
+      signatureNote: "صور التوقيع الصغيرة اللي بتيجي جوه الإيميلات مش محسوبة.",
+      jumpToMsg: "افتح مكان الملف في المحادثة",
+      profileLabel: "البروفايل", profileSwitch: "غيّر البروفايل",
+      profileEmptyTitle: "البروفايل ده لسه فاضي",
+      profileEmptyP: "محادثات الحساب التاني مش متخزنة هنا. البروفايل بيتملّى لما الحساب ده يبعت تصديره بنفسه.",
+      aProfiles: "البروفايلات", aFiles: "الملفات",
+      aFilesP: "صفحة الملفات فهرس لكل ملف ظهر في محادثة أو جالك على الإيميل: اسمه ونوعه وحجمه وتاريخه والمكان اللي ظهر فيه. الملفات نفسها مش متخزنة في الموقع، فمفيش زرار تنزيل وهمي.",
       telegramGap: "محادثات تليجرام (ديسمبر) مش موجودة هنا، لأن الجزء المحفوظ منها هو رسايلك انت بس."
     },
     en: {
@@ -105,6 +123,23 @@
       goHome: "Home",
       mediaImage: "Image", mediaVideo: "Video", mediaFile: "File", mediaVoice: "Voice note",
       mediaAttachment: "Attachment", showMore: "Show more", showLess: "Show less",
+      files: "Files", filesTitle: "Files that came up along the way",
+      fileCount: function (n) { return n + (n === 1 ? " file" : " files"); },
+      chatFiles: function (n) { return n + " from conversations"; },
+      mailFiles: function (n) { return n + " from email"; },
+      filterAll: "All", sourceChat: "From conversations", sourceEmail: "From email",
+      typeAll: "Every type", typeDoc: "Documents", typeImage: "Images", typeVideo: "Video",
+      typeVoice: "Audio", typeOther: "Other",
+      filesSearchPh: "Search a file name or an email subject…",
+      noFiles: "No files here", noFilesP: "Try another filter or another word.",
+      filesNote: "This is an index: name, type, date and where the file appeared. The files themselves are not stored here.",
+      signatureNote: "Small signature images that come inside emails are left out.",
+      jumpToMsg: "Open where it appeared",
+      profileLabel: "Profile", profileSwitch: "Switch profile",
+      profileEmptyTitle: "This profile is still empty",
+      profileEmptyP: "The other account's conversations are not stored here. It fills when that account pushes its own export.",
+      aProfiles: "Profiles", aFiles: "Files",
+      aFilesP: "The Files page indexes every file that appeared in a conversation or arrived by email: name, type, size, date and where it showed up. The files themselves are not stored on the site, so there is no download button that would not work.",
       telegramGap: "Telegram chats (December) are not here: only your own side of them was recorded."
     }
   };
@@ -118,7 +153,11 @@
     msgsByConv: {},
     loaded: false,
     query: "",
-    meta: null
+    meta: null,
+    profile: localStorage.getItem(PROFILE_KEY) || "main",
+    profiles: [],
+    files: [],
+    filesFilter: { source: "all", type: "all", q: "" }
   };
 
   function t(k) { return STR[state.lang][k]; }
@@ -268,27 +307,41 @@
   }
 
   /* ---------------- data ---------------- */
-  async function loadAll() {
-    var topics = await getJSON("/rest/v1/nest_topics?select=slug,name_ar,name_en,description_ar,description_en,sort&order=sort.asc");
-    var convs = await getJSON("/rest/v1/nest_conversations?select=id,topic_slug,title_ar,title_en,channel,started_at,ended_at,message_count,preview&order=started_at.asc");
-    state.topics = topics;
-    state.convs = convs;
-
-    var pageSize = 1000, offset = 0, msgs = [];
+  async function pageAll(path, pageSize) {
+    var out = [], offset = 0;
+    pageSize = pageSize || 1000;
     for (;;) {
-      var res = await api("/rest/v1/nest_messages?select=conversation_id,seq,role,body,ts,has_media&order=conversation_id.asc,seq.asc", {
+      var res = await api(path, {
         headers: { Range: offset + "-" + (offset + pageSize - 1), "Range-Unit": "items" }
       });
       var chunk = await res.json();
-      msgs = msgs.concat(chunk);
+      out = out.concat(chunk);
       if (chunk.length < pageSize) break;
       offset += pageSize;
-      if (offset > 40000) break;
+      if (offset > 60000) break;
     }
+    return out;
+  }
+
+  /* Everything below is read for one profile at a time: the two archives never
+     mix, and a profile with nothing pushed yet simply comes back empty. */
+  async function loadAll() {
+    var pf = encodeURIComponent(state.profile);
+    state.profiles = await getJSON("/rest/v1/nest_profiles?select=profile,name_ar,name_en,note_ar,note_en,source_ar,source_en,last_refresh,sort&order=sort.asc");
+    state.topics = await getJSON("/rest/v1/nest_topics?select=slug,name_ar,name_en,description_ar,description_en,sort&profile=eq." + pf + "&order=sort.asc");
+    state.convs = await getJSON("/rest/v1/nest_conversations?select=id,topic_slug,title_ar,title_en,channel,started_at,ended_at,message_count,preview&profile=eq." + pf + "&order=started_at.asc");
+
+    var msgs = await pageAll("/rest/v1/nest_messages?select=conversation_id,seq,role,body,ts,has_media&profile=eq." + pf + "&order=conversation_id.asc,seq.asc");
     state.msgsByConv = {};
     msgs.forEach(function (m) {
       (state.msgsByConv[m.conversation_id] = state.msgsByConv[m.conversation_id] || []).push(m);
     });
+
+    try {
+      state.files = await pageAll("/rest/v1/nest_files?select=name,kind,ext,mime,size_bytes,ts,source,conversation_id,message_seq,subject,sender&profile=eq." + pf + "&order=ts.desc");
+    } catch (e) {
+      state.files = [];
+    }
     try {
       var meta = await getJSON("/rest/v1/nest_meta?select=key,value");
       state.meta = {};
@@ -296,6 +349,15 @@
     } catch (e) { state.meta = null; }
     state.loaded = true;
   }
+
+  function profileInfo(slug) {
+    var found = state.profiles.filter(function (p) { return p.profile === slug; })[0];
+    return found || { profile: slug, name_ar: slug, name_en: slug };
+  }
+  function profileName(p) { return isRTL() ? p.name_ar : (p.name_en || p.name_ar); }
+  function profileNote(p) { return isRTL() ? p.note_ar : (p.note_en || p.note_ar); }
+  function profileSource(p) { return isRTL() ? p.source_ar : (p.source_en || p.source_ar); }
+  function currentProfile() { return profileInfo(state.profile); }
 
   function convById(id) { return state.convs.filter(function (c) { return c.id === id; })[0] || null; }
   function topicBySlug(slug) { return state.topics.filter(function (x) { return x.slug === slug; })[0] || null; }
@@ -339,6 +401,71 @@
     $("#app").classList.remove("hidden");
     var u = $("#sideUser");
     u.textContent = (state.session && state.session.email) || "";
+    renderProfileStrip();
+  }
+
+  /* Which archive is on screen, stated on every page rather than implied. */
+  function renderProfileStrip() {
+    var box = $("#profileStrip");
+    if (!box) return;
+    if (!state.profiles.length) { box.classList.add("hidden"); return; }
+    box.classList.remove("hidden");
+    clear(box);
+    var cur = currentProfile();
+    var many = state.profiles.length > 1;
+    var btn = h("button", {
+      class: "profile-chip" + (many ? " switchable" : ""),
+      id: "profileChip",
+      title: many ? t("profileSwitch") : "",
+      onclick: function (e) { if (many) openProfileMenu(e); }
+    },
+      h("span", { class: "p-dot" }),
+      h("span", { class: "p-label", text: t("profileLabel") }),
+      h("span", { class: "p-name", text: profileName(cur) }),
+      many ? h("span", { class: "p-chev", html: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>' }) : null
+    );
+    box.appendChild(btn);
+    if (!state.convs.length && state.profiles.length) {
+      box.appendChild(h("span", { class: "p-hint", text: t("profileEmptyTitle") }));
+    }
+  }
+
+  function openProfileMenu(ev) {
+    ev.stopPropagation();
+    closeMenu();
+    var menu = h("div", { class: "menu", id: "menu" });
+    state.profiles.forEach(function (p) {
+      var on = p.profile === state.profile;
+      menu.appendChild(h("button", {
+        class: on ? "on" : "",
+        onclick: function () { closeMenu(); switchProfile(p.profile); }
+      },
+        h("span", { class: "mi-name", text: profileName(p) }),
+        h("span", { class: "mi-note", text: profileNote(p) || "" })
+      ));
+    });
+    document.body.appendChild(menu);
+    var r = ev.currentTarget.getBoundingClientRect();
+    menu.style.top = (r.bottom + 6) + "px";
+    menu.style.left = Math.min(window.innerWidth - 300, Math.max(8, isRTL() ? r.left : r.right - 280)) + "px";
+  }
+
+  async function switchProfile(slug) {
+    if (!slug || slug === state.profile) return;
+    state.profile = slug;
+    localStorage.setItem(PROFILE_KEY, slug);
+    state.loaded = false;
+    var inner = $("#viewInner");
+    clear(inner);
+    inner.appendChild(h("div", { class: "empty" }, h("h3", { text: t("loading") })));
+    try {
+      await loadAll();
+    } catch (e) {
+      showLogin(t("netError"));
+      return;
+    }
+    renderProfileStrip();
+    if (location.hash === "#/") route(); else location.hash = "#/";
   }
 
   function renderSidebar(activeTopic) {
@@ -347,6 +474,7 @@
     var nav = h("div", { class: "side-section" },
       navItem("home", t("home"), null, location.hash === "" || location.hash === "#/" || location.hash === "#"),
       navItem("all", t("allConvs"), state.convs.length, /^#\/all/.test(location.hash)),
+      navItem("files", t("files"), state.files.length, /^#\/files/.test(location.hash)),
       navItem("about", t("about"), null, /^#\/about/.test(location.hash))
     );
     box.appendChild(nav);
@@ -367,13 +495,16 @@
     });
     box.appendChild(tp);
 
+    /* The refresh stamp belongs to the profile on screen, not to the store. */
+    var cur = currentProfile();
+    var stamp = cur.last_refresh ? fmtShort(cur.last_refresh) : (isRTL() ? "لسه محدّثش" : "not yet");
     var foot = h("div", { class: "side-label", style: "padding:6px 8px;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" },
-      h("span", { text: t("lastRefresh") + " · " + (state.meta && state.meta.last_refresh ? fmtShort(state.meta.last_refresh) : "—") }));
+      h("span", { text: t("lastRefresh") + " · " + stamp }));
     box.appendChild(foot);
   }
 
   function navItem(kind, label, count, active) {
-    var routes = { home: "#/", all: "#/all", about: "#/about" };
+    var routes = { home: "#/", all: "#/all", files: "#/files", about: "#/about" };
     return h("button", { class: "nav-item" + (active ? " active" : ""), onclick: function () { go(routes[kind]); } },
       h("span", { text: label }),
       count === null || count === undefined ? null : h("span", { class: "count", text: String(count) })
@@ -413,7 +544,16 @@
     inner.className = "view-inner wide";
     $("#convHead").innerHTML = "";
 
-    inner.appendChild(pageHead(t("archive"), t("archiveTitle"),
+    if (!state.convs.length) {
+      inner.appendChild(pageHead(t("archive"), profileName(currentProfile()), profileSource(currentProfile()) || null));
+      inner.appendChild(h("div", { class: "empty" },
+        h("h3", { text: t("profileEmptyTitle") }),
+        h("p", { text: t("profileEmptyP") })
+      ));
+      return;
+    }
+
+    inner.appendChild(pageHead(t("archive") + " · " + profileName(currentProfile()), t("archiveTitle"),
       isRTL()
         ? state.convs.length + " محادثة · " + totalMessages() + " رسالة · من " + fmtDate(state.convs[0] ? state.convs[0].started_at : Date.now()) + " لـ " + fmtDate(state.convs.length ? state.convs[state.convs.length - 1].ended_at : Date.now())
         : state.convs.length + " conversations · " + totalMessages() + " messages · from " + fmtDate(state.convs[0] ? state.convs[0].started_at : Date.now()) + " to " + fmtDate(state.convs.length ? state.convs[state.convs.length - 1].ended_at : Date.now())
@@ -464,21 +604,30 @@
     inner.appendChild(list);
   }
 
-  var MEDIA_RE = /^\[(image|video|document: ([^\]]+)|voice note|Sent (\d+) attachment(?:\(s\))?)\]\s*/;
+  /* The agent side names what it sent ("[image: shot.png]"); WhatsApp sends the
+     bare kind. Both forms are read here, plus documents, voice notes and the
+     batched "Sent N attachment(s)" line. */
+  var MEDIA_RE = /^\[(image|video)(?::\s*([^\]]+))?\]\s*|^\[document:\s*([^\]]+)\]\s*|^\[voice note\]\s*|^\[Sent (\d+) attachment(?:\(s\))?\]\s*/;
 
   function splitMedia(body) {
     var m = MEDIA_RE.exec(body || "");
     if (!m) return { media: null, text: body || "" };
-    var kind = m[1].indexOf("document:") === 0 ? "document" : (m[1].indexOf("Sent ") === 0 ? "sent" : m[1]);
-    return { media: { kind: kind, name: m[2] || "", count: m[3] || "" }, text: (body || "").slice(m[0].length) };
+    var kind, name = "", count = "";
+    if (m[1]) { kind = m[1]; name = (m[2] || "").trim(); }
+    else if (m[3]) { kind = "document"; name = m[3].trim(); }
+    else if (m[4]) { kind = "sent"; count = m[4]; }
+    else { kind = "voice note"; }
+    return { media: { kind: kind, name: name, count: count }, text: (body || "").slice(m[0].length) };
   }
 
   function mediaLabel(media) {
-    if (media.kind === "image") return t("mediaImage");
-    if (media.kind === "video") return t("mediaVideo");
-    if (media.kind === "voice note") return t("mediaVoice");
-    if (media.kind === "document") return t("mediaFile") + (media.name ? " · " + media.name : "");
-    return t("mediaAttachment") + (media.count ? " · " + media.count : "");
+    var base;
+    if (media.kind === "image") base = t("mediaImage");
+    else if (media.kind === "video") base = t("mediaVideo");
+    else if (media.kind === "voice note") base = t("mediaVoice");
+    else if (media.kind === "document") base = t("mediaFile");
+    else return t("mediaAttachment") + (media.count ? " · " + media.count : "");
+    return base + (media.name ? " · " + media.name : "");
   }
 
   function mediaChip(media) {
@@ -604,10 +753,21 @@
     $("#convHead").innerHTML = "";
     inner.appendChild(pageHead(t("about"), t("aboutTitle"), t("aboutLead")));
     var grid = h("div", { class: "about-grid" });
-    [["aWhat", "aWhatP"], ["aWhere", "aWhereP"], ["aPrivacy", "aPrivacyP"], ["aRefresh", "aRefreshP"], ["aAccount", "aAccountP"]].forEach(function (p) {
+    [["aWhat", "aWhatP"], ["aWhere", "aWhereP"], ["aFiles", "aFilesP"], ["aPrivacy", "aPrivacyP"], ["aRefresh", "aRefreshP"], ["aAccount", "aAccountP"]].forEach(function (p) {
       grid.appendChild(h("div", { class: "card" }, h("h3", { text: t(p[0]) }), h("p", { text: t(p[1]) })));
     });
     inner.appendChild(grid);
+
+    /* Where each profile's data comes from, in one short line each. */
+    var profCard = h("div", { class: "card", style: "margin-top:14px" }, h("h3", { text: t("aProfiles") }));
+    state.profiles.forEach(function (p) {
+      profCard.appendChild(h("div", { class: "prof-line" },
+        h("strong", { text: profileName(p) }),
+        h("span", { text: profileSource(p) || "" }),
+        h("span", { class: "tiny muted", text: p.last_refresh ? t("lastRefresh") + ": " + fmtDateTime(p.last_refresh) : (isRTL() ? "لسه محدّثش" : "never refreshed") })
+      ));
+    });
+    inner.appendChild(profCard);
     inner.appendChild(h("div", { class: "credit-card" },
       h("div", { class: "seal", text: "AH" }),
       h("div", { class: "txt" },
@@ -633,6 +793,158 @@
       h("p", { text: t("notFoundP") }),
       h("button", { class: "btn", style: "margin-top:16px", onclick: function () { go("#/"); } }, t("goHome"))
     ));
+  }
+
+  /* ---------------- files ---------------- */
+  function fileKindLabel(kind) {
+    var map = { image: "mediaImage", video: "mediaVideo", voice: "mediaVoice", document: "mediaFile", attachment: "mediaAttachment" };
+    return t(map[kind] || "mediaFile");
+  }
+
+  function fmtSize(bytes) {
+    if (bytes === null || bytes === undefined || bytes === "") return "";
+    var b = Number(bytes);
+    if (!b || isNaN(b)) return "";
+    if (b < 1024) return b + " B";
+    if (b < 1024 * 1024) return Math.round(b / 1024) + " KB";
+    return (b / (1024 * 1024)).toFixed(b < 10 * 1024 * 1024 ? 1 : 0) + " MB";
+  }
+
+  var DOC_EXT = ["xlsx", "xls", "csv", "pdf", "doc", "docx", "md", "txt", "sql", "html", "ts", "zip", "apk", "json"];
+
+  function fileTypeGroup(f) {
+    if (f.kind === "image") return "image";
+    if (f.kind === "video") return "video";
+    if (f.kind === "voice") return "voice";
+    if (DOC_EXT.indexOf((f.ext || "").toLowerCase()) >= 0) return "doc";
+    if (f.kind === "document") return "doc";
+    return "other";
+  }
+
+  function fileTitle(f) { return f.name || fileKindLabel(f.kind); }
+
+  function fileRow(f) {
+    var conv = f.conversation_id ? convById(f.conversation_id) : null;
+    var meta = [];
+    var size = fmtSize(f.size_bytes);
+    if (size) meta.push(size);
+    meta.push(fmtShort(f.ts));
+    var tag = f.ext ? f.ext.toUpperCase() : "—";
+    var ctx;
+    if (f.source === "chat" && conv) {
+      ctx = h("div", { class: "f-ctx" },
+        h("span", { class: "f-src chat", text: t("sourceChat") }),
+        h("span", { class: "f-conv", text: title(conv) })
+      );
+    } else {
+      ctx = h("div", { class: "f-ctx" },
+        h("span", { class: "f-src mail", text: t("sourceEmail") }),
+        h("span", { class: "f-conv", text: [f.subject || "", f.sender || ""].filter(Boolean).join(" · ") })
+      );
+    }
+    var row = h("div", {
+      class: "file-row" + (conv ? " linked" : ""),
+      title: conv ? t("jumpToMsg") : null,
+      onclick: conv ? function () { go("#/c/" + conv.id + "/m/" + f.message_seq); } : null
+    },
+      h("div", { class: "f-type" }, h("span", { text: tag })),
+      h("div", { class: "f-main" },
+        h("div", { class: "f-name", text: fileTitle(f) }),
+        ctx
+      ),
+      h("div", { class: "f-meta" }, h("span", { text: meta.join(" · ") })),
+      conv ? h("div", { class: "f-go", html: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>' }) : null
+    );
+    return row;
+  }
+
+  function viewFiles() {
+    var inner = $("#viewInner");
+    clear(inner);
+    inner.className = "view-inner";
+    $("#convHead").innerHTML = "";
+    var chat = state.files.filter(function (f) { return f.source === "chat"; }).length;
+    var mail = state.files.length - chat;
+    inner.appendChild(pageHead(t("files"), t("filesTitle"),
+      t("fileCount")(state.files.length) + " · " + t("chatFiles")(chat) + " · " + t("mailFiles")(mail)));
+
+    var bar = h("div", { class: "files-bar" });
+    var seg = h("div", { class: "seg" });
+    [["all", t("filterAll")], ["chat", t("sourceChat")], ["email", t("sourceEmail")]].forEach(function (o) {
+      seg.appendChild(h("button", {
+        class: "seg-btn" + (state.filesFilter.source === o[0] ? " on" : ""),
+        onclick: function () { state.filesFilter.source = o[0]; viewFiles(); }
+      }, o[1]));
+    });
+    bar.appendChild(seg);
+
+    var seg2 = h("div", { class: "seg" });
+    [["all", t("typeAll")], ["doc", t("typeDoc")], ["image", t("typeImage")], ["video", t("typeVideo")], ["voice", t("typeVoice")], ["other", t("typeOther")]].forEach(function (o) {
+      seg2.appendChild(h("button", {
+        class: "seg-btn" + (state.filesFilter.type === o[0] ? " on" : ""),
+        onclick: function () { state.filesFilter.type = o[0]; viewFiles(); }
+      }, o[1]));
+    });
+    bar.appendChild(seg2);
+
+    var input = h("input", { class: "files-search", type: "search", placeholder: t("filesSearchPh"), value: state.filesFilter.q, autocomplete: "off" });
+    input.addEventListener("input", function () { state.filesFilter.q = input.value; paintFiles(); });
+    bar.appendChild(input);
+    inner.appendChild(bar);
+
+    inner.appendChild(h("div", { id: "filesList" }));
+    inner.appendChild(h("p", { class: "tiny muted files-note", text: t("filesNote") }));
+    inner.appendChild(h("p", { class: "tiny muted files-note", text: t("signatureNote") }));
+    paintFiles();
+  }
+
+  function paintFiles() {
+    var box = $("#filesList");
+    if (!box) return;
+    clear(box);
+    var q = norm(state.filesFilter.q).trim();
+    var words = q ? q.split(/\s+/).filter(Boolean) : [];
+    var list = state.files.filter(function (f) {
+      if (state.filesFilter.source !== "all" && f.source !== state.filesFilter.source) return false;
+      if (state.filesFilter.type !== "all" && fileTypeGroup(f) !== state.filesFilter.type) return false;
+      if (words.length) {
+        var conv = f.conversation_id ? convById(f.conversation_id) : null;
+        var hay = norm([f.name, f.subject, f.sender, f.ext, conv ? title(conv) : ""].join(" "));
+        if (!words.every(function (w) { return hay.indexOf(w) >= 0; })) return false;
+      }
+      return true;
+    });
+    if (!list.length) {
+      box.appendChild(h("div", { class: "empty" }, h("h3", { text: t("noFiles") }), h("p", { text: t("noFilesP") })));
+      return;
+    }
+
+    var groups = [], byKey = {};
+    state.topics.forEach(function (tp) {
+      var g = { key: tp.slug, name: topicName(tp), items: [] };
+      byKey[tp.slug] = g;
+      groups.push(g);
+    });
+    var mailGroup = { key: "__email", name: t("sourceEmail"), items: [] };
+    list.forEach(function (f) {
+      if (f.source === "email") { mailGroup.items.push(f); return; }
+      var conv = f.conversation_id ? convById(f.conversation_id) : null;
+      var g = byKey[conv ? conv.topic_slug : "general"] || byKey.general || groups[0];
+      if (g) g.items.push(f);
+    });
+    if (mailGroup.items.length) groups.push(mailGroup);
+
+    groups.forEach(function (g) {
+      if (!g.items.length) return;
+      g.items.sort(function (a, b) { return new Date(b.ts) - new Date(a.ts); });
+      box.appendChild(h("div", { class: "files-group-head" },
+        h("span", { class: "fg-name", text: g.name }),
+        h("span", { class: "count", text: String(g.items.length) })
+      ));
+      var rows = h("div", { class: "file-rows" });
+      g.items.forEach(function (f) { rows.appendChild(fileRow(f)); });
+      box.appendChild(rows);
+    });
   }
 
   /* ---------------- search ---------------- */
@@ -849,6 +1161,9 @@
     } else if (/^\/all/.test(hash)) {
       viewAll();
       renderSidebar(null);
+    } else if (/^\/files/.test(hash)) {
+      viewFiles();
+      renderSidebar(null);
     } else if (/^\/about/.test(hash)) {
       viewAbout();
       renderSidebar(null);
@@ -936,6 +1251,7 @@
       inner.appendChild(h("div", { class: "empty" }, h("h3", { text: t("netError") })));
       return;
     }
+    renderProfileStrip();
     if (!location.hash) location.hash = "#/";
     route();
   }

@@ -318,3 +318,20 @@ KEYWORDS = {
     "category-study": ["كاتيجوري", "category", "تحليل السوق"],
     "pachat": ["pachat", "باتشات"],
 }
+
+# The archive holds more than one profile, side by side and never mixed.
+# `main` is this account. `egypt` is the second Instinct on the Egyptian number:
+# nothing fills it from here, that account pushes its own export into the same
+# store, so it starts empty and stays empty until it does.
+PROFILES = [
+    ("main", "إنستنكت الأساسي", "Main Instinct",
+     "أرشيف الحساب ده.", "This account's archive.",
+     "بيتبعت من الحساب ده كل يوم 5 الصبح.", "Pushed from this account, every day at 5 AM.", 1),
+    ("egypt", "إنستنكت - الرقم المصري", "Instinct - Egyptian number",
+     "لسه فاضي.", "Still empty.",
+     "بيتملّى لما الحساب التاني يبعت تصدير بنفسه. المحادثات دي مش متخزنة هنا.",
+     "Filled when that account pushes its own export. Those conversations are not stored here.", 2),
+]
+
+# The profile a push from this account writes.
+PROFILE = "main"
