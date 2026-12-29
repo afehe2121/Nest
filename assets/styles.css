@@ -20,8 +20,11 @@
   --radius: 14px;
   --radius-sm: 10px;
   --sidebar-w: 304px;
-  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
-  --font-ar: "Segoe UI", "Noto Naskh Arabic", "Geeza Pro", Tahoma, system-ui, sans-serif;
+  /* Emoji fonts come last in both stacks so a message with an emoji in it always
+     finds a glyph, whatever device it is read on. */
+  --emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Noto Sans Symbols 2", "Twemoji Mozilla", sans-serif;
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, "Noto Sans", var(--emoji);
+  --font-ar: "Segoe UI", "Noto Naskh Arabic", "Geeza Pro", Tahoma, system-ui, var(--emoji);
 }
 
 [data-theme="light"] {

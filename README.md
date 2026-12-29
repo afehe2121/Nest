@@ -47,6 +47,19 @@ receives anyway and which RLS limits to reading the archive for a signed-in
 user. The service_role key is never in the repo: the refresh reads it from the
 vault at run time.
 
+## Local preview
+
+`preview/preview.html` serves the archive from `preview/data/*.json` with a mock
+Supabase, so the site can be exercised without the network or a login:
+`python3 -m http.server 8765` then open `/preview/preview.html` (add `?login=1`
+for the sign-in screen, `?hash=#/c/<id>` for a conversation).
+
+Headless screenshots on a bare Linux box show a box instead of every emoji,
+because no emoji font is installed there. The site itself is fine: its font
+stacks end with Apple Color Emoji, Segoe UI Emoji and Noto Color Emoji. For
+faithful screenshots, drop `NotoColorEmoji.ttf` into `~/.fonts` and run
+`fc-cache -f`.
+
 ## Refresh
 
 The archive is rebuilt and pushed every day at 5 AM Riyadh time. Nothing in this
