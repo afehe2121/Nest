@@ -40,6 +40,13 @@ something the two of them said to each other are left out.
 Known gap: Telegram messages (Dec 2026) are not in the archive, because only his side of
 those is recorded as a conversation row.
 
+The archive content is not in this repository. It is served from Supabase behind
+the site's login; this repo holds only the site's code. The one key in
+`assets/config.js` is the Supabase anon key, which every visitor's browser
+receives anyway and which RLS limits to reading the archive for a signed-in
+user. The service_role key is never in the repo: the refresh reads it from the
+vault at run time.
+
 ## Refresh
 
 The archive is rebuilt and pushed every day at 5 AM Riyadh time. Nothing in this

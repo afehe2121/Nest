@@ -1,2 +1,16 @@
 .DS_Store
-preview/data/messages.json
+__pycache__/
+*.pyc
+
+# Never commit archive content: it lives in Supabase, served behind the login.
+preview/data/
+*.dataset.json
+dataset.json
+segments.json
+rows.json
+
+# Credentials
+.env
+*.key
+*.pem
+service.txt

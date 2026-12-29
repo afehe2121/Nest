@@ -170,6 +170,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 [data-theme="light"] .credit-stamp { background: rgba(255, 255, 255, 0.7); }
 .credit-stamp .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
+.mobile-credit { display: none; }
 .login-panel {
   display: flex;
   flex-direction: column;
@@ -734,6 +735,7 @@ mark { background: var(--accent-soft); color: var(--text); border-radius: 3px; p
   .login-wrap { grid-template-columns: 1fr; }
   .login-art { display: none; }
   .login-panel { padding: 40px 22px; min-height: 100vh; }
+  .mobile-credit { display: inline-flex; margin: 20px auto 0; }
   .app { grid-template-columns: 1fr; }
   .hamburger { display: grid; }
   .sidebar {
