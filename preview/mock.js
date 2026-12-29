@@ -3,7 +3,7 @@ window.NEST_CONFIG = { supabaseUrl: "https://mock.local", supabaseAnonKey: "mock
 (function () {
   var params = new URLSearchParams(location.search);
   if (params.get("login")) localStorage.removeItem("nest.session.v1");
-  else localStorage.setItem("nest.session.v1", JSON.stringify({ access_token: "mock-token", refresh_token: "mock-refresh", expires_at: Date.now() + 3600000, email: "afehe2121@gmail.com" }));
+  else localStorage.setItem("nest.session.v1", JSON.stringify({ access_token: "mock-token", refresh_token: "mock-refresh", expires_at: Date.now() + 3600000, email: "you@example.com" }));
   if (params.get("theme")) localStorage.setItem("nest.theme.v1", params.get("theme"));
   if (params.get("hash")) location.hash = params.get("hash");
   var cache = {};
@@ -19,7 +19,7 @@ window.NEST_CONFIG = { supabaseUrl: "https://mock.local", supabaseAnonKey: "mock
     var u = String(url);
     if (u.indexOf("https://mock.local") !== 0) return realFetch(url, opts);
     if (u.indexOf("/auth/v1/token") >= 0) {
-      return jsonResp({ access_token: "mock-token", refresh_token: "mock-refresh", expires_in: 3600, user: { email: "afehe2121@gmail.com" } });
+      return jsonResp({ access_token: "mock-token", refresh_token: "mock-refresh", expires_in: 3600, user: { email: "you@example.com" } });
     }
     if (u.indexOf("nest_topics") >= 0) return jsonResp(await load("data/topics.json"));
     if (u.indexOf("nest_conversations") >= 0) return jsonResp(await load("data/convs.json"));
